@@ -1,0 +1,31 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite the paper below."
+title: "Nonlocal Acoustic Boundary Conditions Derived from Wavenumber-Domain Reflection Operators — companion code"
+authors:
+  - family-names: Hoshika
+    given-names: Satoshi
+  - family-names: Iwami
+    given-names: Takahiro
+  - family-names: Inoue
+    given-names: Naohisa
+  - family-names: Omoto
+    given-names: Akira
+version: "1.0"
+date-released: "2026-09-19"
+license: MIT
+repository-code: "https://github.com/hsksts/nonlocal-reflection-operator-bc"
+preferred-citation:
+  type: article
+  title: "Nonlocal Acoustic Boundary Conditions Derived from Wavenumber-Domain Reflection Operators"
+  authors:
+    - family-names: Hoshika
+      given-names: Satoshi
+    - family-names: Iwami
+      given-names: Takahiro
+    - family-names: Inoue
+      given-names: Naohisa
+    - family-names: Omoto
+      given-names: Akira
+  journal: "The Journal of the Acoustical Society of America"
+  year: 2026
+  notes: "submitted"

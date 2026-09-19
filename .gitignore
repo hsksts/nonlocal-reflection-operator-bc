@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.pyc
+
+# Large / regenerable data (see README for regeneration)
+*.msh
+*.npy
+*.csv
+results/
+runs/
+runs_v2/
+cache_angle/
+
+# LaTeX / figures / OS
+*.log
+*.aux
+*.synctex.gz
+.DS_Store
+
+# Curated result files under docs/ and data/ are tracked
+!docs/**/*.csv
+!docs/**/*.png
+!docs/**/*.svg
+!docs/**/*.log
+!data/
+!data/**
+

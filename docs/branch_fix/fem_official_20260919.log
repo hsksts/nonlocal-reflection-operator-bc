@@ -1,0 +1,239 @@
+=== 1) 提案法 FEM 単発 (Case1/2, M=200) → results/fem_case{1,2}_M200_pobs.npy ===
+
+[info] 節点数=1249880, 要素数=2495558
+[info] K, M 組み立て中 ... 完了 (160.0 s)
+[info] C 組み立て中 ... 完了  (admittance=2.4159e-03)
+[info] 境界節点数: 1201
+[info] N_block=801  （原本の N=401 に対応）
+[info] C_offset=200 （原本の 100 に対応）
+[info] Cr 読み込み: case1  M=200  ./Cr_case1_M200.npy
+[info] Cr 読み込み: case2  M=200  ./Cr_case2_M200.npy
+
+============================================================
+  FEM 計算  M_FREQ=200
+  p = phi  （直接圧力解、スケール = (i/4)H₀ と整合）
+  C 上書き: C[0:801,0:801] → C[200:1001, 200:1001]
+  システム: A = K - i*k*rho*c*C - k²*M
+============================================================
+  case1 ... 完了 (336.3 s,  ε_L2(cx)=0.0599, ε_L2(mag)=0.0319)
+  [csv] 保存 → results/fem_case1_M200.csv
+  [npy] 保存 → fem_case1_M200_pobs.npy
+  case2 ... The PostScript backend does not support transparency; partially transparent artists will be rendered opaque.
+2026-09-19 10:18:25.126 python3[23486:32225302] _TIPropertyValueIsValid called with 4 on nil context!
+2026-09-19 10:18:25.126 python3[23486:32225302] imkxpc_getApplicationProperty:reply: called with incorrect property value 4, bailing.
+2026-09-19 10:18:25.126 python3[23486:32225302] Text input context does not respond to _valueForTIProperty:
+2026-09-19 10:18:25.126 python3[23486:32225302] _TIPropertyValueIsValid called with 4 on nil context!
+2026-09-19 10:18:25.126 python3[23486:32225302] imkxpc_getApplicationProperty:reply: called with incorrect property value 4, bailing.
+2026-09-19 10:18:25.126 python3[23486:32225302] Text input context does not respond to _valueForTIProperty:
+The PostScript backend does not support transparency; partially transparent artists will be rendered opaque.
+The PostScript backend does not support transparency; partially transparent artists will be rendered opaque.
+The PostScript backend does not support transparency; partially transparent artists will be rendered opaque.
+The PostScript backend does not support transparency; partially transparent artists will be rendered opaque.
+The PostScript backend does not support transparency; partially transparent artists will be rendered opaque.
+完了 (361.8 s,  ε_L2(cx)=0.0608, ε_L2(mag)=0.0240)
+  [csv] 保存 → results/fem_case2_M200.csv
+  [npy] 保存 → fem_case2_M200_pobs.npy
+  [fig] saved → results/mode_matching_case1.pdf
+  [fig] saved → results/mode_matching_case1.eps
+  [fig] saved → results/fem_abs_case1.pdf
+  [fig] saved → results/fem_abs_case1.eps
+  [fig] saved → results/abs_diff_case1_fem.pdf
+  [fig] saved → results/abs_diff_case1_fem.eps
+  [fig] saved → results/mode_matching_case2.pdf
+  [fig] saved → results/mode_matching_case2.eps
+  [fig] saved → results/fem_abs_case2.pdf
+  [fig] saved → results/fem_abs_case2.eps
+  [fig] saved → results/abs_diff_case2_fem.pdf
+  [fig] saved → results/abs_diff_case2_fem.eps
+
+[完了]  M スイープは fem_solver_v2_sweep.py を実行してください。
+=== 2) ローカルアドミタンス FEM → results/fem_loc_case{1,2}_pobs.npy ===
+
+[info] 節点数=1249880, 要素数=2495558
+[info] K, M 組み立て中 ... 完了 (160.4 s)
+
+============================================================
+  FEM (local impedance) - v3 baseline solver
+  γ_open  = 1.0
+  γ_closed= 0.0
+  Case 2: T = 0.2 m, a = 0.5
+  γ(x) は境界エッジ毎に 5 点 Gauss-Legendre で積分
+  システム: A = K - i·k·ρ·c·C(γ(x)) - k²·M
+============================================================
+
+  case1 ...
+     edges: total=1200, reflector=800, outer=400
+     完了 (381.1 s,  ε_L2(cx)=0.0598, ε_L2(mag)=0.0318)
+  [csv] 保存 → results/fem_loc_case1.csv
+  [npy] 保存 → fem_loc_case1_pobs.npy
+  case2 ...
+The PostScript backend does not support transparency; partially transparent artists will be rendered opaque.
+2026-09-19 10:55:46.921 python3[25188:32246763] _TIPropertyValueIsValid called with 4 on nil context!
+2026-09-19 10:55:46.921 python3[25188:32246763] imkxpc_getApplicationProperty:reply: called with incorrect property value 4, bailing.
+2026-09-19 10:55:46.921 python3[25188:32246763] Text input context does not respond to _valueForTIProperty:
+2026-09-19 10:55:46.923 python3[25188:32246763] _TIPropertyValueIsValid called with 4 on nil context!
+2026-09-19 10:55:46.923 python3[25188:32246763] imkxpc_getApplicationProperty:reply: called with incorrect property value 4, bailing.
+2026-09-19 10:55:46.923 python3[25188:32246763] Text input context does not respond to _valueForTIProperty:
+The PostScript backend does not support transparency; partially transparent artists will be rendered opaque.
+The PostScript backend does not support transparency; partially transparent artists will be rendered opaque.
+The PostScript backend does not support transparency; partially transparent artists will be rendered opaque.
+     edges: total=1200, reflector=800, outer=400
+     完了 (355.2 s,  ε_L2(cx)=0.0710, ε_L2(mag)=0.0359)
+  [csv] 保存 → results/fem_loc_case2.csv
+  [npy] 保存 → fem_loc_case2_pobs.npy
+  [fig] saved → results/fem_loc_abs_case1.pdf
+  [fig] saved → results/fem_loc_abs_case1.eps
+  [fig] saved → results/abs_diff_case1_fem_loc.pdf
+  [fig] saved → results/abs_diff_case1_fem_loc.eps
+  [fig] saved → results/fem_loc_abs_case2.pdf
+  [fig] saved → results/fem_loc_abs_case2.eps
+  [fig] saved → results/abs_diff_case2_fem_loc.pdf
+  [fig] saved → results/abs_diff_case2_fem_loc.eps
+
+────────────────────────────────────────────────────────────
+  FEM 局所インピーダンス法 結果サマリ
+────────────────────────────────────────────────────────────
+  Case          ε_L2(cx)     ε_L2(mag)     t [s]
+  case1           0.0598        0.0318     381.1
+  case2           0.0710        0.0359     355.2
+
+[完了]  Next: run postprocess_v3.py for 3-way comparison.
+=== 3) FEM M スイープ → results/fem_sweep_fixed.csv（長時間。途中中断でも CSV は残る）===
+============================================================
+  FEM M_FREQ スイープ（正規化修正版）
+  MFREQ_LIST = [5, 20, 35, 50, 100, 150, 200]
+============================================================
+
+[setup] メッシュ読込・K/M/C 組み立て中(数分)...
+
+[info] 節点数=1249880, 要素数=2495558
+[info] K, M 組み立て中 ... 完了 (158.7 s)
+[info] C 組み立て中 ... 完了  (admittance=2.4159e-03)
+[info] 境界節点数: 1201
+[info] N_block=801  （原本の N=401 に対応）
+[info] C_offset=200 （原本の 100 に対応）
+[setup] 完了 (169.1 s),  N_block=801
+  case1  M=  5 ... 完了 (346.7 s,  ε(cx)=0.0599, ε(mag)=0.0319)
+  case2  M=  5 ... 完了 (433.1 s,  ε(cx)=0.4016, ε(mag)=0.2801)
+  [csv] スイープ結果保存(更新) → results/fem_sweep_fixed.csv
+  case1  M= 20 ... 完了 (322.4 s,  ε(cx)=0.0599, ε(mag)=0.0319)
+  case2  M= 20 ... 完了 (476.5 s,  ε(cx)=0.3109, ε(mag)=0.2228)
+  [csv] スイープ結果保存(更新) → results/fem_sweep_fixed.csv
+  case1  M= 35 ... 完了 (300.9 s,  ε(cx)=0.0599, ε(mag)=0.0319)
+  case2  M= 35 ... 完了 (356.3 s,  ε(cx)=0.1686, ε(mag)=0.1109)
+  [csv] スイープ結果保存(更新) → results/fem_sweep_fixed.csv
+  case1  M= 50 ... 完了 (302.8 s,  ε(cx)=0.0599, ε(mag)=0.0319)
+  case2  M= 50 ... 完了 (363.7 s,  ε(cx)=0.0630, ε(mag)=0.0269)
+  [csv] スイープ結果保存(更新) → results/fem_sweep_fixed.csv
+  case1  M=100 ... 完了 (297.2 s,  ε(cx)=0.0599, ε(mag)=0.0319)
+  case2  M=100 ... 完了 (366.9 s,  ε(cx)=0.0710, ε(mag)=0.0343)
+  [csv] スイープ結果保存(更新) → results/fem_sweep_fixed.csv
+  case1  M=150 ... 完了 (311.7 s,  ε(cx)=0.0599, ε(mag)=0.0319)
+  case2  M=150 ... 完了 (410.9 s,  ε(cx)=0.0640, ε(mag)=0.0285)
+  [csv] スイープ結果保存(更新) → results/fem_sweep_fixed.csv
+  case1  M=200 ... 完了 (314.9 s,  ε(cx)=0.0599, ε(mag)=0.0319)
+  case2  M=200 ... 完了 (373.3 s,  ε(cx)=0.0608, ε(mag)=0.0240)
+  [csv] スイープ結果保存(更新) → results/fem_sweep_fixed.csv
+
+────────────────────────────────────────────────────────────
+  M_FREQ スイープ結果 ε_L2(複素)  (N_block = 801)
+────────────────────────────────────────────────────────────
+      M           case1           case2
+      5          0.0599          0.4016
+     20          0.0599          0.3109
+     35          0.0599          0.1686
+     50          0.0599          0.0630
+    100          0.0599          0.0710
+    150          0.0599          0.0640
+    200          0.0599          0.0608
+
+────────────────────────────────────────────────────────────
+  M_FREQ スイープ結果 ε_L2(振幅)  (N_block = 801)
+────────────────────────────────────────────────────────────
+      M           case1           case2
+      5          0.0319          0.2801
+     20          0.0319          0.2228
+     35          0.0319          0.1109
+     50          0.0319          0.0269
+    100          0.0319          0.0343
+    150          0.0319          0.0285
+    200          0.0319          0.0240
+
+[完了]
+=== 4) 図の再生成 ===
+[make_fig_composite rev.5]  local種別=normal  REGISTER_PHASE=False
+
+    [case1] ref       ← ref_case1.npy                    shape=(175, 81) mtime=2026-07-05 13:10 ||.||=5.221
+    [case1] bem_prop  ← bem_case1_M200_pobs.npy          shape=(175, 81) mtime=2026-09-19 10:00 ||.||=5.213
+    [case1] bem_loc   ← bem_loc_case1_pobs.npy           shape=(175, 81) mtime=2026-09-19 10:00 ||.||=5.213
+    [case1] fem_prop  ← fem_case1_M200_pobs.npy          shape=(175, 81) mtime=2026-09-19 10:12 ||.||=5.208
+    [case1] fem_loc   ← fem_loc_case1_pobs.npy           shape=(175, 81) mtime=2026-09-19 10:49 ||.||=5.209
+
+  --------------------------------------------------------------------------
+  [診断] case1: ε の内訳(生 / 位相整合後 / 最適位相φ / 全ref候補)
+  --------------------------------------------------------------------------
+    使用中 ref: ref_case1.npy  (存在する ref 候補: ['ref_case1.npy', 'bem_case1_M200_pref.npy', 'fem_case1_M200_pref.npy'])
+    panel        raw ε  align ε  φ(deg)  expect   ε vs 各ref候補
+    bem_prop     2.58%    2.58%   -0.09   2.58%   ref_case1.npy=2.58% | bem_case1_M200_pref.npy=2.58% | fem_case1_M200_pref.npy=2.58%
+    bem_loc      2.58%    2.58%   -0.09   2.58%   ref_case1.npy=2.58% | bem_case1_M200_pref.npy=2.58% | fem_case1_M200_pref.npy=2.58%
+    fem_prop     5.99%    5.88%    0.68   5.98%   ref_case1.npy=5.99% | bem_case1_M200_pref.npy=5.99% | fem_case1_M200_pref.npy=5.99%
+    fem_loc      5.98%    5.86%    0.67   5.98%   ref_case1.npy=5.98% | bem_case1_M200_pref.npy=5.98% | fem_case1_M200_pref.npy=5.98%
+  --------------------------------------------------------------------------
+    読み方:
+      ・align ε が expect に一致 & φ が数度  → 原因(A) 位相registration。
+        正解=proposedソルバ再実行でref同一位相の場を保存(生εが一致するように)。
+      ・別 ref 候補で expect に一致          → 原因(B) ref取り違え(候補順を修正)。
+      ・mtime が他より古い                   → 原因(C) stale(該当ソルバ再実行)。
+  --------------------------------------------------------------------------
+
+  [case1] panel 1.116x0.949 in, figure 7.0x2.75 in
+    [case2] ref       ← ref_case2.npy                    shape=(175, 81) mtime=2026-09-13 12:21 ||.||=4.736
+    [case2] bem_prop  ← bem_case2_M200_pobs.npy          shape=(175, 81) mtime=2026-09-19 10:00 ||.||=4.728
+    [case2] bem_loc   ← bem_loc_case2_pobs.npy           shape=(175, 81) mtime=2026-09-19 10:00 ||.||=4.766
+    [case2] fem_prop  ← fem_case2_M200_pobs.npy          shape=(175, 81) mtime=2026-09-19 10:18 ||.||=4.722
+    [case2] fem_loc   ← fem_loc_case2_pobs.npy           shape=(175, 81) mtime=2026-09-19 10:55 ||.||=4.736
+
+  --------------------------------------------------------------------------
+  [診断] case2: ε の内訳(生 / 位相整合後 / 最適位相φ / 全ref候補)
+  --------------------------------------------------------------------------
+    使用中 ref: ref_case2.npy  (存在する ref 候補: ['ref_case2.npy', 'bem_case2_M200_pref.npy', 'fem_case2_M200_pref.npy'])
+    panel        raw ε  align ε  φ(deg)  expect   ε vs 各ref候補
+    bem_prop     2.30%    2.30%    0.08   2.30%   ref_case2.npy=2.30% | bem_case2_M200_pref.npy=2.30% | fem_case2_M200_pref.npy=2.30%
+    bem_loc      5.26%    5.23%    0.35   5.26%   ref_case2.npy=5.26% | bem_case2_M200_pref.npy=5.26% | fem_case2_M200_pref.npy=5.26%
+    fem_prop     6.08%    5.76%    1.12   6.08%   ref_case2.npy=6.08% | bem_case2_M200_pref.npy=6.08% | fem_case2_M200_pref.npy=6.08%
+    fem_loc      7.10%    6.75%    1.26   7.10%   ref_case2.npy=7.10% | bem_case2_M200_pref.npy=7.10% | fem_case2_M200_pref.npy=7.10%
+  --------------------------------------------------------------------------
+    読み方:
+      ・align ε が expect に一致 & φ が数度  → 原因(A) 位相registration。
+        正解=proposedソルバ再実行でref同一位相の場を保存(生εが一致するように)。
+      ・別 ref 候補で expect に一致          → 原因(B) ref取り違え(候補順を修正)。
+      ・mtime が他より古い                   → 原因(C) stale(該当ソルバ再実行)。
+  --------------------------------------------------------------------------
+
+  [case2] panel 1.116x0.949 in, figure 7.0x2.75 in
+
+==============================================================
+ ε 一覧 (v5-1 キャプション更新用)  REGISTER_PHASE=False
+==============================================================
+              BEM prop   BEM loc  FEM prop   FEM loc
+  case1          2.58%     2.58%     5.99%     5.98%
+  case2          2.30%     5.26%     6.08%     7.10%
+==============================================================
+  期待 (angle版確定値):
+  case1          2.58%     2.58%     5.98%     5.98%
+  case2          2.30%     5.26%     6.08%     7.10%
+==============================================================
+  → 生 ε が期待値に一致したら EPS を paper_figs/ に反映。不一致なら上の診断を参照。
+The PostScript backend does not support transparency; partially transparent artists will be rendered opaque.
+The PostScript backend does not support transparency; partially transparent artists will be rendered opaque.
+The PostScript backend does not support transparency; partially transparent artists will be rendered opaque.
+[make_fig_aux_v2] 出力先: results/  (demo=False)
+  Cr_case1: 保存  はみ出しOK
+  Cr_scatter_mode_expansion: 保存  はみ出しOK
+  Cr_diagonal: 保存  はみ出しOK
+  convergence_sweep: 保存  はみ出しOK
+  注記とカーブの重なり: なし
+  singular_values_F: 保存  はみ出しOK
+[完了] eps を paper_figs/ にコピーして v5-0 を 2 回コンパイル
+=== 5) paper_figs/ と投稿フォルダへコピー ===
+[done] 本文数値の照合: Case1 6.0% / Case2 6.1%(提案 FEM), 7.1%(ローカル FEM), FEM スイープ M=200 ≈ 6.1%
