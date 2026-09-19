@@ -2,30 +2,30 @@
 """
 plot_sweep_fixed.py
 ===================
-BEM/FEM の M スイープ結果(正規化修正版)から、論文 Fig.6 相当の
-収束カーブを 1 枚にまとめて描画する。
+Plot the BEM/FEM M-sweep convergence curves (Fig. 6 of the paper) in a
+single figure.
 
-【入力】
-  results/bem_sweep_fixed.csv   (bem_solver_v2_sweep_fixed.py が出力)
-  results/fem_sweep_fixed.csv   (fem_solver_v2_sweep_fixed.py が出力)
-  CSV 形式: M, case1_eps_cx, case1_eps_mag, case2_eps_cx, case2_eps_mag
+Run:  python plot_sweep_fixed.py   (after both sweep scripts have written
+their CSV files; a partially finished sweep is plotted up to the last M
+present in the CSV)
 
-【出力】
+Inputs
+  results/bem_sweep_fixed.csv   (written by bem_solver_v2_sweep_fixed.py)
+  results/fem_sweep_fixed.csv   (written by fem_solver_v2_sweep_fixed.py)
+  CSV columns: M, case1_eps_cx, case1_eps_mag, case2_eps_cx, case2_eps_mag
+
+Outputs
   results/convergence_sweep.pdf / .png / .eps
 
-【スタイル】
-  現行 plot_utils.save_sweep_figure を踏襲:
-    BEM = 青系, FEM = 赤系 / Case1 = 実線・中実, Case2 = 破線・中抜き
-  縦軸 = 相対 L2 誤差(対数), 横軸 = M。2L/λ≈35 に縦点線。
+Style
+  BEM = blue, FEM = red / Case 1 = solid line, filled markers,
+  Case 2 = dashed line, open markers.  Vertical axis: relative L2 error,
+  horizontal axis: M, with a dotted line at 2L/lambda ~ 35.
 
-【誤差種別】
-  ERR_KIND = "cx"  : 複素場 L2(論文式に対応)
-  ERR_KIND = "mag" : 振幅ベース(診断用)
-  両方描くと混むので片方ずつ。デフォルトは複素場(cx)。
-
-【使い方】
-  両 sweep を実行して CSV が揃った後、F5 で実行。
-  FEM がまだ途中でも、CSV にある M までで描画する(中間保存対応)。
+Error type
+  ERR_KIND = "cx"  : complex-field L2 error (as defined in the paper)
+  ERR_KIND = "mag" : magnitude-based error (diagnostic)
+  Only one kind is plotted at a time; the default is "cx".
 """
 
 import os
@@ -35,14 +35,14 @@ import matplotlib.pyplot as plt
 
 import sim_config as cfg
 
-ERR_KIND = "cx"       # "cx"(複素) or "mag"(振幅)
+ERR_KIND = "cx"       # "cx" (complex field) or "mag" (magnitude)
 SAVE_DIR = cfg.OUTPUT_DIR
 
 
 def _read_sweep_csv(path, err_kind):
-    """CSV を読み、{case_label: [(M, eps), ...]} を返す。"""
+    """Read the sweep CSV and return {case_label: [(M, eps), ...]}."""
     if not os.path.exists(path):
-        print(f"  [warn] CSV が見つかりません: {path}")
+        print(f"  [warn] CSV not found: {path}")
         return {}
     out = {"case1": [], "case2": []}
     with open(path, newline="") as f:
@@ -98,14 +98,14 @@ def main():
             if not pts:
                 continue
             Ms = [m for m, e in pts]
-            eps = [e * 100.0 for m, e in pts]   # % 表示
+            eps = [e * 100.0 for m, e in pts]   # in percent
             ax.plot(Ms, eps, **STYLES[(solver, case)])
 
-    # 2L/λ 閾値
+    # 2L/lambda threshold
     twoL_over_lam = 2.0 * cfg.REFLECTOR_LENGTH / cfg.LAM
     ax.axvline(twoL_over_lam, color="gray", linestyle=":", linewidth=1.2)
     ymin, ymax = ax.get_ylim()
-    ax.set_ylim(0, ymax)   # lin 軸は 0 から
+    ax.set_ylim(0, ymax)   # linear axis starts at 0
     ax.text(twoL_over_lam*1.03, ymax*0.9,
             r"$2L/\lambda \approx %.0f$" % twoL_over_lam,
             color="gray", fontsize=10, rotation=0, va="top")
@@ -125,13 +125,13 @@ def main():
     fp_eps = os.path.join(SAVE_DIR, "convergence_sweep.eps")
     fig.savefig(fp_pdf, bbox_inches="tight")
     fig.savefig(fp_png, dpi=160, bbox_inches="tight")
-    fig.savefig(fp_eps, format="eps", bbox_inches="tight")   # LaTeX 直接挿入用
+    fig.savefig(fp_eps, format="eps", bbox_inches="tight")   # for direct inclusion in LaTeX
     print(f"  [fig] → {fp_pdf}")
     print(f"  [fig] → {fp_png}")
     print(f"  [fig] → {fp_eps}")
 
-    # 数値サマリも出力
-    print(f"\n  収束サマリ(ε_{ERR_KIND}):")
+    # Print a numerical summary
+    print(f"\n  convergence summary (eps_{ERR_KIND}):")
     for solver, data in [("BEM", bem), ("FEM", fem)]:
         for case in ["case1", "case2"]:
             pts = data.get(case, [])

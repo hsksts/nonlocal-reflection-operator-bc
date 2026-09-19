@@ -1,30 +1,30 @@
 """
 bem_solver_local_v3.py
 ======================
-2D BEM 音響シミュレーション（局所インピーダンス境界条件）
+2D BEM acoustic solver with a conventional local impedance boundary
+condition.  Serves as the non-Cr baseline for comparison with the
+wavenumber-domain (Cr) solver.
 
-【目的】
-  指導教員のFB「比較対象は，通常の手続きでメッシュを切って求めたBEM/FEMの解
-  にすべき」への対応として追加された、Cr 法ではない通常局所アドミタンス法。
+Boundary condition:
+    dp/dn + i*k*gamma(x)*p = 0   on  y = y_bc
+where gamma(x) is the position-dependent function defined in
+local_impedance.py.
 
-  境界条件:
-      ∂p/∂n + i·k·γ(x)·p = 0   on  y = y_bc
-  ここで γ(x) は local_impedance.py で定義される位置依存関数。
+Difference from bem_solver_v2_single_fixed.py (Cr method):
+  - Cr method: the wavenumber-domain nonlocal operator B_hat = F^H B F is
+    inserted into the BEM system (represents the angle-dependent reflection
+    coefficient exactly).
+  - This solver: the local admittance gamma(x) is averaged over each element
+    and B_hat = diag(gamma_m) is a plain diagonal matrix (angle independent,
+    the standard implementation).
 
-【bem_solver_v2.py (Cr 法) との違い】
-  - Cr 法: 波数領域非局所演算子 B_hat = F† B F を BEM システムに組み込む
-            （角度依存反射係数を厳密に表現できる）
-  - 本ソルバー: 局所アドミタンス γ(x) を要素中点で評価し、B_hat = diag(γ_avg) と
-                単純な対角行列で実装（角度非依存、最も標準的な実装）
-
-【Spyder での実行方法】
-  1. sim_config.py の★ユーザー設定を確認する
-  2. このファイルを F5 で実行する
-
-【出力ファイル（results/ フォルダ）】
-  bem_loc_case{1,2}_pobs.npy    観測場の音圧
-  bem_loc_case{1,2}_pref.npy    参照場（モードマッチング厳密解）
-  bem_loc_case{1,2}.csv         (x, y, |p|) テーブル
+Inputs  : sim_config.py, ref_<case>.npy (mode-matching reference, optional)
+Outputs (in results/):
+  bem_loc_case{1,2}_pobs.npy    pressure on the observation grid
+  bem_loc_case{1,2}_pref.npy    reference field (mode-matching solution)
+  bem_loc_case{1,2}.csv         (x, y, |p|) table
+  bem_loc_gamma_profile.pdf     gamma(x) profile
+Run     : python bem_solver_local_v3.py
 """
 
 import os
@@ -45,7 +45,7 @@ plt.rcParams.update({"font.size": 11, "axes.labelsize": 12, "figure.dpi": 150})
 
 
 # =============================================================================
-# データクラス
+# Data class
 # =============================================================================
 @dataclass
 class BEMLocResult:
@@ -54,25 +54,25 @@ class BEMLocResult:
     p_obs      : np.ndarray
     obs_xx     : np.ndarray
     obs_yy     : np.ndarray
-    p_ref      : Optional[np.ndarray] = None   # モードマッチング厳密解
+    p_ref      : Optional[np.ndarray] = None   # mode-matching reference solution
     eps_L2     : Optional[float]      = None
     eps_L2_mag : Optional[float]      = None
-    gamma_x    : Optional[np.ndarray] = None   # 要素中点での γ
+    gamma_x    : Optional[np.ndarray] = None   # gamma at the element midpoints
     elapsed_s  : float                = 0.0
 
 
 # =============================================================================
-# グリーン関数（観測点・入射音用）
+# Green's function (observation points and incident field)
 # =============================================================================
 def _green2d(rp, rs, k):
-    """2D グリーン関数 G = (i/4)*H₀⁽¹⁾(k|rp-rs|)"""
+    """2D Green's function G = (i/4) H0^(1)(k|rp-rs|)"""
     r = np.linalg.norm(rp - rs)
     return 0.25j * (special.j0(r * k) + 1j * special.y0(r * k))
 
 
 # =============================================================================
-# GL 積分（H₀, H₁ のみ返す、i/4 や half は含まない）
-# bem_solver_v2.py と同じ実装（コピー）
+# Gauss-Legendre integration (returns H0 / H1 sums only, no i/4 or half factor)
+# Same implementation as in bem_solver_v2_single_fixed.py
 # =============================================================================
 _GL_XI, _GL_W = np.polynomial.legendre.leggauss(6)
 
@@ -100,7 +100,7 @@ def _int_H1_drdn(elem, rp, k):
 
 
 # =============================================================================
-# 境界要素の生成（v2 と同じ）
+# Boundary elements (same as the Cr solver)
 # =============================================================================
 def _build_elements(x_left, x_right, y_bc, Nb):
     xs    = np.linspace(x_left, x_right, Nb + 1)
@@ -124,13 +124,13 @@ def _build_elements(x_left, x_right, y_bc, Nb):
 
 
 # =============================================================================
-# BEM 影響行列の組み立て（v2 と同じ）
+# BEM influence matrices (same as the Cr solver)
 # =============================================================================
 def _assemble_HG(elems, k):
     """
-    G[l,m] = (k*half/4) * Σ w_i * H₀
-    H[l,m] = (-ik*half/4) * Σ w_i * H₁*dr_dn
-    対角 G は itj0y0 による解析的自己積分
+    G[l,m] = (k*half/4) * sum_i w_i H0
+    H[l,m] = (-ik*half/4) * sum_i w_i H1 dr/dn
+    The diagonal of G is the analytic self-integral via itj0y0.
     """
     Nb = len(elems)
     H  = np.zeros((Nb, Nb), dtype=complex)
@@ -154,27 +154,29 @@ def _assemble_HG(elems, k):
 
 
 # =============================================================================
-# v3 新規: 局所アドミタンス対角行列の構築
+# Local admittance diagonal matrix
 # =============================================================================
 def _build_Bhat_local(elems, gamma_func, mode="average"):
     """
-    各要素 m に対して γ(x_m) を評価し、対角行列 B_hat = diag(γ_m) を返す。
+    Evaluate gamma(x_m) on each element m and return the diagonal matrix
+    B_hat = diag(gamma_m).
 
     Parameters
     ----------
     elems : list of dict
-        境界要素（_build_elements の出力）
+        Boundary elements (output of _build_elements)
     gamma_func : callable
-        γ(x) を返す関数（スカラー or 配列を受け取る）
+        Function returning gamma(x) (accepts a scalar or an array)
     mode : {"average", "midpoint"}
-        - "average"  : 各要素上で 5 点 Gauss-Legendre 積分して γ の平均を取る
-                       （要素が γ のステップを跨ぐ場合に安定）
-        - "midpoint" : 要素中点で γ を評価（最も単純）
+        - "average"  : element mean of gamma from 5-point Gauss-Legendre
+                       integration (robust when an element straddles a
+                       step of gamma)
+        - "midpoint" : gamma evaluated at the element midpoint (simplest)
 
     Returns
     -------
     B_hat : (Nb, Nb) complex ndarray (diagonal)
-    gamma_x : (Nb,) complex ndarray  （各要素の γ 値、診断用）
+    gamma_x : (Nb,) complex ndarray  (gamma per element, for diagnostics)
     """
     Nb = len(elems)
     gamma_x = np.zeros(Nb, dtype=complex)
@@ -194,10 +196,10 @@ def _build_Bhat_local(elems, gamma_func, mode="average"):
 
 
 # =============================================================================
-# BEM 求解
+# BEM solve
 # =============================================================================
 def _solve_bem(elems, B_hat, rs, k):
-    """A = 0.5*I + H + G @ B̂"""
+    """A = 0.5*I + H + G @ B_hat"""
     Nb   = len(elems)
     H, G = _assemble_HG(elems, k)
     pd   = np.array(
@@ -209,7 +211,7 @@ def _solve_bem(elems, B_hat, rs, k):
 
 
 def _compute_field(elems, p_bnd, B_hat, rs, obs_pts, k):
-    """p(r) = G(r,rs) - Σ_m ( H_rm + G_rm*(B̂@p)_m )"""
+    """p(r) = G(r,rs) - sum_m ( H_rm + G_rm (B_hat @ p)_m )"""
     v_bnd = B_hat @ p_bnd
     p_obs = np.zeros(len(obs_pts), dtype=complex)
     for i, rp in enumerate(obs_pts):
@@ -227,7 +229,7 @@ def _compute_field(elems, p_bnd, B_hat, rs, obs_pts, k):
 
 
 # =============================================================================
-# 参照解・誤差
+# Reference solution and error measures
 # =============================================================================
 def _load_reference(case_label, n):
     fname = f"ref_{case_label}.npy"
@@ -235,12 +237,12 @@ def _load_reference(case_label, n):
         arr = np.load(fname).astype(np.complex128).ravel()
         if arr.size == n:
             return arr
-        print(f"  [warn] ref size {arr.size} ≠ {n}")
+        print(f"  [warn] ref size {arr.size} != {n}")
     return None
 
 
 def _rel_l2(p, p_ref):
-    """複素圧力場の相対 L2 誤差（論文式 (68) と同じ定義）"""
+    """Relative L2 error of the complex pressure field (paper Eq. (68))"""
     pc    = np.asarray(p,     dtype=np.complex128).ravel()
     rc    = np.asarray(p_ref, dtype=np.complex128).ravel()
     mask  = ~np.isnan(pc) & ~np.isnan(rc)
@@ -251,7 +253,7 @@ def _rel_l2(p, p_ref):
 
 
 def _rel_l2_mag(p, p_ref):
-    """振幅ベースの相対 L2 誤差（診断用）"""
+    """Amplitude-based relative L2 error (diagnostic)"""
     pa    = np.abs(p).ravel()
     refa  = np.abs(p_ref).ravel()
     mask  = ~np.isnan(pa) & ~np.isnan(refa)
@@ -262,10 +264,10 @@ def _rel_l2_mag(p, p_ref):
 
 
 # =============================================================================
-# 1ケース実行
+# Single-case run
 # =============================================================================
 def _make_gamma_func(case_label: str) -> Callable:
-    """case_label に対応する γ(x) 関数を返す"""
+    """Return the gamma(x) function for the given case label"""
     def _gamma(x):
         return locimp.gamma_case(
             case_label, x,
@@ -278,7 +280,7 @@ def _make_gamma_func(case_label: str) -> Callable:
 
 
 def _run_case(case_label, Nb, obs_xx, obs_yy, gamma_mode="average"):
-    """局所インピーダンス BEM を 1 ケース実行する"""
+    """Run the local-impedance BEM for one case"""
     t0    = time.perf_counter()
     x_l   = -cfg.REFLECTOR_LENGTH / 2.0
     x_r   =  cfg.REFLECTOR_LENGTH / 2.0
@@ -296,7 +298,7 @@ def _run_case(case_label, Nb, obs_xx, obs_yy, gamma_mode="average"):
 
     p_ref_flat = _load_reference(case_label, p_flat.size)
     if p_ref_flat is None:
-        print(f"  [warn] 参照解なし: {case_label}")
+        print(f"  [warn] no reference solution for {case_label}")
 
     eps     = _rel_l2(p_flat, p_ref_flat)     if p_ref_flat is not None else None
     eps_mag = _rel_l2_mag(p_flat, p_ref_flat) if p_ref_flat is not None else None
@@ -311,7 +313,7 @@ def _run_case(case_label, Nb, obs_xx, obs_yy, gamma_mode="average"):
 
 
 # =============================================================================
-# 描画・エクスポート
+# Plotting and export
 # =============================================================================
 def _plot_fields(results, save_dir):
     for res in results:
@@ -332,7 +334,7 @@ def _plot_fields(results, save_dir):
 
 
 def _plot_gamma_profile(results, save_dir):
-    """各 case の γ(x) プロファイルを描画する"""
+    """Plot the gamma(x) profile of each case"""
     if not results:
         return
     fig, ax = plt.subplots(figsize=(7, 3))
@@ -361,7 +363,7 @@ def _plot_gamma_profile(results, save_dir):
         os.makedirs(save_dir, exist_ok=True)
         fpath = os.path.join(save_dir, "bem_loc_gamma_profile.pdf")
         fig.savefig(fpath, bbox_inches="tight")
-        print(f"  [fig] saved → {fpath}")
+        print(f"  [fig] saved -> {fpath}")
     plt.show()
 
 
@@ -372,7 +374,7 @@ def _export_csv(res, save_dir):
     fpath  = os.path.join(save_dir, f"bem_loc_{res.case_label}.csv")
     np.savetxt(fpath, data, delimiter=",",
                 header="x,y,|p|", comments="", fmt="%.6e")
-    print(f"  [csv] 保存 → {fpath}")
+    print(f"  [csv] saved -> {fpath}")
 
 
 def _export_npy(res, save_dir):
@@ -381,11 +383,11 @@ def _export_npy(res, save_dir):
     np.save(os.path.join(save_dir, f"{stem}_pobs.npy"), res.p_obs)
     if res.p_ref is not None:
         np.save(os.path.join(save_dir, f"{stem}_pref.npy"), res.p_ref)
-    print(f"  [npy] 保存 → {stem}_pobs.npy")
+    print(f"  [npy] saved -> {stem}_pobs.npy")
 
 
 # =============================================================================
-# エントリーポイント（F5 で直接実行）
+# Entry point
 # =============================================================================
 if __name__ == "__main__":
 
@@ -396,12 +398,12 @@ if __name__ == "__main__":
     case_names     = {1: "case1", 2: "case2"}
 
     print(f"{'='*60}")
-    print(f"  BEM (local impedance) - v3 baseline solver")
+    print(f"  BEM (local impedance) - baseline solver")
     print(f"  Nb = {Nb}")
-    print(f"  γ_open  = {cfg.LOCAL_GAMMA_OPEN}")
-    print(f"  γ_closed= {cfg.LOCAL_GAMMA_CLOSED}")
+    print(f"  gamma_open  = {cfg.LOCAL_GAMMA_OPEN}")
+    print(f"  gamma_closed= {cfg.LOCAL_GAMMA_CLOSED}")
     print(f"  Case 2: T = {cfg.T_SLIT_LOCAL} m, a = {cfg.A_SLIT_LOCAL}")
-    print(f"  システム: A = 0.5*I + H + G @ diag(γ(x_m))")
+    print(f"  system: A = 0.5*I + H + G @ diag(gamma(x_m))")
     print(f"{'='*60}\n")
 
     results = []
@@ -410,23 +412,23 @@ if __name__ == "__main__":
         print(f"  {label} ...", end=" ", flush=True)
         res = _run_case(label, Nb, obs_xx, obs_yy, gamma_mode="average")
         results.append(res)
-        eps_str = f"ε_L2(cx)={res.eps_L2:.4f}" if res.eps_L2 is not None else "参照解なし"
-        mag_str = f", ε_L2(mag)={res.eps_L2_mag:.4f}" if res.eps_L2_mag is not None else ""
-        print(f"完了 ({res.elapsed_s:.1f} s,  {eps_str}{mag_str})")
+        eps_str = f"eps_L2(cx)={res.eps_L2:.4f}" if res.eps_L2 is not None else "no reference"
+        mag_str = f", eps_L2(mag)={res.eps_L2_mag:.4f}" if res.eps_L2_mag is not None else ""
+        print(f"done ({res.elapsed_s:.1f} s,  {eps_str}{mag_str})")
         _export_csv(res, save_dir)
         _export_npy(res, save_dir)
 
     _plot_fields(results, save_dir)
     _plot_gamma_profile(results, save_dir)
 
-    # 結果サマリ
-    print(f"\n{'─'*60}")
-    print(f"  BEM 局所インピーダンス法 結果サマリ")
-    print(f"{'─'*60}")
-    print(f"  {'Case':<8}  {'ε_L2(cx)':>12}  {'ε_L2(mag)':>12}  {'t [s]':>8}")
+    # Summary
+    print(f"\n{'-'*60}")
+    print(f"  BEM local-impedance method: summary")
+    print(f"{'-'*60}")
+    print(f"  {'Case':<8}  {'eps_L2(cx)':>12}  {'eps_L2(mag)':>12}  {'t [s]':>8}")
     for res in results:
         eps_str = f"{res.eps_L2:.4f}"     if res.eps_L2     is not None else "  N/A"
         mag_str = f"{res.eps_L2_mag:.4f}" if res.eps_L2_mag is not None else "  N/A"
         print(f"  {res.case_label:<8}  {eps_str:>12}  {mag_str:>12}  {res.elapsed_s:>8.1f}")
 
-    print("\n[完了]  Next: run fem_solver_local_v3.py, then postprocess_v3.py")
+    print("\n[done]  Next: run fem_solver_local_v3.py")

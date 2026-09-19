@@ -1,28 +1,23 @@
 """
 cr_builder_v2.py
 ================
-波数域反射係数行列 Cr の構築（モードマッチング法）
+Build the wavenumber-domain reflection coefficient matrix Cr by mode
+matching, and save it for the BEM/FEM solvers.
 
-【Spyder での実行方法】
-  1. sim_config.py の★ユーザー設定を確認する
-  2. このファイルを F5 で実行する
+Run:  python cr_builder_v2.py   (parameters are read from sim_config.py)
 
-【出力ファイル】
-  Case 1 → Cr_case1_M{m_freq:03d}.npy  （例: Cr_case1_M080.npy）
-  Case 2 → Cr_case2_M{m_freq:03d}.npy  （例: Cr_case2_M080.npy）
+Output files
+  Case 1 -> Cr_case1_M{m_freq:03d}.npy   (e.g. Cr_case1_M080.npy)
+  Case 2 -> Cr_case2_M{m_freq:03d}.npy   (e.g. Cr_case2_M080.npy)
 
-【行列の定義】
-  Cr[row, col] = Cr[kx_out の格子番号, kx_in の格子番号]
-  → phat_r = Cr @ phat_i  （入射スペクトル → 反射スペクトル）
-  → bem_solver_v2.py / fem_solver_v2.py がそのまま読み込める形式
+Matrix definition
+  Cr[row, col] = Cr[kx_out grid index, kx_in grid index]
+  -> phat_r = Cr @ phat_i   (incident spectrum -> reflected spectrum)
+  -> loaded directly by bem_solver_v2.py / fem_solver_v2.py
 
-【論文との対応】
-  Section IV.A のモードマッチング解析に対応。
-  得られた Cr は論文 Fig.3 の反射係数行列に相当。
-
-【v2 からの変更点】
-  - _ky_complex / _mode_matching を mode_matching_utils.py に共通化
-    （reference_solver_v2.py と実装を統一）
+Correspondence with the paper
+  Mode-matching analysis of Section IV.A; the resulting Cr is the
+  reflection coefficient matrix shown in Fig. 3.
 """
 
 import os
@@ -31,12 +26,12 @@ import numpy as np
 import matplotlib.pyplot as plt
 import sim_config as cfg
 
-# [FIX] 共通モジュールから import（重複定義を解消）
+# Shared with reference_solver_v2.py
 from mode_matching_utils import ky_complex as _ky_complex, mode_matching as _mode_matching
 
 
 # =============================================================================
-# ★ ユーザー設定（ここを書き換える）
+# User settings
 # =============================================================================
 
 # Cases to build (1=specular, 2=periodic-slit, [1,2]=both)
@@ -50,15 +45,16 @@ N_ORDER = 2      # Reflected order truncation N (typically N = M)
 
 
 # =============================================================================
-# Cr 行列の構築
+# Construction of the Cr matrix
 # =============================================================================
 
 def build_Cr_case1(Nbin: int) -> np.ndarray:
     """
-    Case 1（剛体平面境界）の Cr 行列を解析的に生成する。
+    Analytic Cr matrix for Case 1 (rigid plane).
 
-    剛体平面に対する反射係数は R=+1（全周波数、全入射角）。
-    散乱（回折）は生じないため Cr = 単位行列。
+    A rigid plane has reflection coefficient R = +1 at all frequencies and
+    angles of incidence; there is no scattering (diffraction), so Cr is the
+    identity matrix.
     """
     return np.eye(Nbin, dtype=complex)
 
@@ -66,18 +62,19 @@ def build_Cr_case1(Nbin: int) -> np.ndarray:
 def build_Cr_case2(k: float, lam: float, Nbin: int,
                    T: float, a: float, M: int, N: int) -> np.ndarray:
     """
-    Case 2（周期スリット境界）の Cr 行列をモードマッチングで構築する。
+    Cr matrix for Case 2 (periodic-slit boundary) by mode matching.
 
-    アドミタンスの設定:
-        - 閉口部（x mod T < a*T）: γ1 = 0（剛体）
-        - 開口部（x mod T ≥ a*T）: γ2 = cos(θ_inc)（特性アドミタンス）
+    Admittance settings:
+        - closed part (x mod T <  a*T): gamma1 = 0 (rigid)
+        - open part   (x mod T >= a*T): gamma2 = cos(theta_inc)
+          (characteristic admittance)
 
     Parameters
     ----------
-    k, lam  : 波数・波長
-    Nbin    : kx 格子点数
-    T, a    : 周期・開口率
-    M, N    : モードマッチングの打ち切り次数
+    k, lam  : wavenumber and wavelength
+    Nbin    : number of kx grid points
+    T, a    : period and opening ratio
+    M, N    : mode-matching truncation orders
 
     Returns
     -------
@@ -121,7 +118,7 @@ def build_Cr_case2(k: float, lam: float, Nbin: int,
 
 
 # =============================================================================
-# 描画関数
+# Plotting
 # =============================================================================
 
 def _setup_pub_style():
@@ -225,7 +222,7 @@ def _plot_diag(Cr_dict: dict, kx_grid: np.ndarray, save_dir: str) -> None:
 
 
 # =============================================================================
-# エントリーポイント（F5 で直接実行）
+# Entry point
 # =============================================================================
 
 if __name__ == "__main__":

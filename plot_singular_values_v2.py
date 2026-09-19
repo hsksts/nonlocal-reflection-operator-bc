@@ -1,19 +1,18 @@
 """
 plot_singular_values_v2.py
 ==========================
-F 行列の特異値プロット（論文掲載用）
+Singular-value spectrum of the spatial-to-wavenumber transform matrix F
+for several bin counts M (paper figure).
 
-【実行方法】
-  sim_config.py と同じフォルダに置いて F5 で実行する。
+Run:  python plot_singular_values_v2.py   (in the same folder as sim_config.py)
 
-【出力】
-  results/singular_values_F.pdf  （論文投稿用 300 dpi）
-  results/singular_values_F.png  （確認用）
+Outputs
+  results/singular_values_F.pdf  (300 dpi, for the manuscript)
+  results/singular_values_F.png  (for quick inspection)
 
-【v2 からの変更点】
-  [FIX] F 行列の x 座標を BEM 要素中点に合わせて修正。
-        旧: np.linspace(-Nb/2*dx, Nb/2*dx, Nb)  → 端点が ±L/2、間隔 L/(Nb-1)
-        新: np.linspace(-L/2+dx/2, L/2-dx/2, Nb) → 間隔 L/Nb（BEM 中点と一致）
+Note: the x coordinates of F are the BEM element midpoints,
+x = linspace(-L/2 + dx/2, L/2 - dx/2, Nb) with dx = L/Nb, so that F is
+consistent with the BEM discretization.
 """
 
 import os
@@ -23,14 +22,14 @@ import matplotlib.pyplot as plt
 import sim_config as cfg
 
 # =============================================================================
-# ★ ユーザー設定
+# User settings
 # =============================================================================
 M_LIST   = [20, 40, 60, 80]
 Nb       = cfg.NB_FIXED
 SAVE_DIR = cfg.OUTPUT_DIR
 
 # =============================================================================
-# スタイル設定
+# Style
 # =============================================================================
 plt.rcParams.update({
     "font.family"    : "serif",
@@ -59,14 +58,14 @@ STYLES = {
 
 
 # =============================================================================
-# メイン
+# Main
 # =============================================================================
 def plot_singular_values():
     k   = cfg.K
     lam = cfg.LAM
     L   = cfg.REFLECTOR_LENGTH
 
-    # [FIX] BEM 要素中点に合わせた x 座標（間隔 L/Nb、端点は ±(L/2 - L/(2*Nb))）
+    # x coordinates at the BEM element midpoints (spacing L/Nb, end points +/-(L/2 - L/(2*Nb)))
     dx = L / Nb
     x  = np.linspace(-L/2.0 + dx/2.0, L/2.0 - dx/2.0, Nb)
 
@@ -131,10 +130,10 @@ def plot_singular_values():
 
 
 # =============================================================================
-# エントリーポイント（F5 で直接実行）
+# Entry point
 # =============================================================================
 if __name__ == "__main__":
     print(f"[info] Nb={Nb},  f={cfg.FREQ:.0f} Hz,  L={cfg.REFLECTOR_LENGTH} m")
-    print(f"[info] 2L/λ ≈ {2*cfg.REFLECTOR_LENGTH/cfg.LAM:.1f}  (optimal M)")
+    print(f"[info] 2L/lambda ~ {2*cfg.REFLECTOR_LENGTH/cfg.LAM:.1f}  (optimal M)")
     plot_singular_values()
     print("[Done]")

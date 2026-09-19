@@ -2,26 +2,18 @@
 """
 bem_solver_v2_sweep_fixed.py
 ============================
-BEM の M_FREQ スイープ（B̂ 正規化修正版）。
+M_FREQ sweep of the BEM solver (physical B_hat normalization).
 
-【修正版との違い】
-  import 元を bem_solver_v2_single_fixed に変更。
-  正規化修正済み _build_Bhat(順変換 Δx・逆変換 Δk/2π)を使うため、
-  B̂ は M 非依存となり、誤差は M とともに収束する
-  (旧版の M≈50 最小→増大の V 字は正規化バグの産物であった)。
+_build_Bhat from bem_solver_v2_single_fixed.py uses the continuous
+Fourier-pair weights (forward: dx, inverse: dk/2pi), so B_hat does not depend
+on M and the error converges with M.
 
-【出力】
-  results/bem_sweep_fixed.csv   … M, 各 case の eps_L2(複素) と eps_L2_mag(振幅)
-  コンソールに収束テーブル
-
-【前提】
-  cr_builder_v2_g1.py で MFREQ_LIST の全 M の Cr を生成済みであること
-  (現状の Cr をそのまま使用。energy 正規化等は未適用)。
-
-【使い方】
-  1. sim_config.py の MFREQ_LIST / NB_FIXED / RUN_CASES を確認
-  2. cr_builder_v2_g1.py で全 M の Cr を生成
-  3. このファイルを F5 で実行
+Inputs  : sim_config.py (MFREQ_LIST, NB_FIXED, RUN_CASES),
+          Cr_<case>_M<M>.npy for every M in MFREQ_LIST (from cr_builder_v2.py),
+          ref_<case>.npy (from reference_solver_v2.py)
+Outputs : results/bem_sweep_fixed.csv  (M, eps_L2 complex / amplitude per case)
+          and a convergence table on the console
+Run     : python bem_solver_v2_sweep_fixed.py
 """
 
 import os
@@ -31,7 +23,7 @@ import pathlib
 import numpy as np
 
 import sim_config as cfg
-from bem_solver_v2_single_fixed import _run_case   # ★ 修正版を使用
+from bem_solver_v2_single_fixed import _run_case
 
 
 def _export_sweep_csv(sweep_data, save_dir, mfreq_list):
@@ -39,7 +31,7 @@ def _export_sweep_csv(sweep_data, save_dir, mfreq_list):
     fpath = os.path.join(save_dir, "bem_sweep_fixed.csv")
     with open(fpath, "w", newline="") as f:
         w = csv.writer(f)
-        # ヘッダ: M, <case>_cx, <case>_mag, ...
+        # Header: M, <case>_eps_cx, <case>_eps_mag, ...
         header = ["M"]
         for label in sweep_data:
             header += [f"{label}_eps_cx", f"{label}_eps_mag"]
@@ -53,7 +45,7 @@ def _export_sweep_csv(sweep_data, save_dir, mfreq_list):
                 else:
                     row += ["", ""]
             w.writerow(row)
-    print(f"  [csv] スイープ結果保存 → {fpath}")
+    print(f"  [csv] sweep results saved -> {fpath}")
 
 
 if __name__ == "__main__":
@@ -65,9 +57,9 @@ if __name__ == "__main__":
     case_names     = {1: "case1", 2: "case2"}
 
     print(f"{'='*60}")
-    print(f"  BEM M_FREQ スイープ（B̂正規化修正版）")
-    print(f"  MFREQ_LIST = {cfg.MFREQ_LIST}  (Nb = {Nb} 固定)")
-    print(f"  システム: A = 0.5*I + H + G @ B_hat")
+    print(f"  BEM M_FREQ sweep (physical B_hat normalization)")
+    print(f"  MFREQ_LIST = {cfg.MFREQ_LIST}  (Nb = {Nb} fixed)")
+    print(f"  system: A = 0.5*I + H + G @ B_hat")
     print(f"{'='*60}")
 
     sweep_data = {}
@@ -77,20 +69,20 @@ if __name__ == "__main__":
         for mf in cfg.MFREQ_LIST:
             path = cfg.cr_path(label, mf)
             if not pathlib.Path(path).exists():
-                print(f"  [skip] {path} なし（cr_builder で生成してください）")
+                print(f"  [skip] {path} not found (generate it with cr_builder_v2.py)")
                 continue
             Cr = np.load(path).astype(complex)
             print(f"  {label}  M={mf:3d} ...", end=" ", flush=True)
             res = _run_case(label, Cr, Nb, obs_xx, obs_yy)
             sweep_data[label].append(res)
-            eps_str = (f"ε(cx)={res.eps_L2:.4f}, ε(mag)={res.eps_L2_mag:.4f}"
-                       if res.eps_L2 is not None else "参照解なし")
-            print(f"完了 ({res.elapsed_s:.1f} s,  {eps_str})")
+            eps_str = (f"eps(cx)={res.eps_L2:.4f}, eps(mag)={res.eps_L2_mag:.4f}"
+                       if res.eps_L2 is not None else "no reference")
+            print(f"done ({res.elapsed_s:.1f} s,  {eps_str})")
 
-    # ── 結果テーブル(複素 ε) ──
-    print(f"\n{'─'*60}")
-    print(f"  M_FREQ スイープ結果 ε_L2(複素)  (Nb = {Nb} 固定)")
-    print(f"{'─'*60}")
+    # -- Result table (complex eps) --
+    print(f"\n{'-'*60}")
+    print(f"  M_FREQ sweep results eps_L2 (complex)  (Nb = {Nb} fixed)")
+    print(f"{'-'*60}")
     header = f"  {'M':>5}"
     for lbl in sweep_data:
         header += f"  {lbl:>14}"
@@ -103,10 +95,10 @@ if __name__ == "__main__":
             row += (f"  {eps:>14.4f}" if eps is not None else f"  {'N/A':>14}")
         print(row)
 
-    # ── 結果テーブル(振幅 ε) ──
-    print(f"\n{'─'*60}")
-    print(f"  M_FREQ スイープ結果 ε_L2(振幅)  (Nb = {Nb} 固定)")
-    print(f"{'─'*60}")
+    # -- Result table (amplitude eps) --
+    print(f"\n{'-'*60}")
+    print(f"  M_FREQ sweep results eps_L2 (amplitude)  (Nb = {Nb} fixed)")
+    print(f"{'-'*60}")
     print(header)
     for mf in cfg.MFREQ_LIST:
         row = f"  {mf:>5}"
@@ -117,4 +109,4 @@ if __name__ == "__main__":
         print(row)
 
     _export_sweep_csv(sweep_data, save_dir, cfg.MFREQ_LIST)
-    print("\n[完了]")
+    print("\n[done]")

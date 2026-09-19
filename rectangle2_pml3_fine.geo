@@ -1,39 +1,39 @@
 // ============================================================
 // rectangle2_pml3_fine.geo
-// 細かいメッシュ（h = 0.0050 m）
-// ドメイン: x ∈ [-3.0, 3.0], y ∈ [-1.5, 3.0]
-// 内部領域: x ∈ [-2.0, 2.0], y ∈ [-1.5, 2.0]
-// PML 厚さ: 1.0 m
-// 要素サイズ: h = 0.0050 m
+// Fine mesh (h = 0.0050 m)
+// Domain: x in [-3.0, 3.0], y in [-1.5, 3.0]
+// Interior region: x in [-2.0, 2.0], y in [-1.5, 2.0]
+// PML thickness: 1.0 m
+// Element size: h = 0.0050 m
 // ============================================================
 
-// 要素サイズ
+// Element size
 h = 0.005000;
 
-// 四隅の点（左下から反時計回り）
+// Corner points (counter-clockwise from bottom-left)
 Point(1) = { -3.0,  -1.5, 0, h };
 Point(2) = { 3.0,  -1.5, 0, h };
 Point(3) = { 3.0,  3.0, 0, h };
 Point(4) = { -3.0,  3.0, 0, h };
 
-// 辺
-Line(1) = {1, 2};  // 下面 y = -1.5（反射面）
-Line(2) = {2, 3};  // 右面
-Line(3) = {3, 4};  // 上面
-Line(4) = {4, 1};  // 左面
+// Edges
+Line(1) = {1, 2};  // bottom, y = -1.5 (reflecting boundary)
+Line(2) = {2, 3};  // right
+Line(3) = {3, 4};  // top
+Line(4) = {4, 1};  // left
 
-// 閉ループ → 面
+// Closed loop -> surface
 Line Loop(1) = {1, 2, 3, 4};
 Plane Surface(1) = {1};
 
-// 物理グループ
-Physical Line("bottom") = {1};    // 反射面境界
-Physical Line("right")  = {2};    // 右面（PML）
-Physical Line("top")    = {3};    // 上面（PML）
-Physical Line("left")   = {4};    // 左面（PML）
-Physical Surface("domain") = {1}; // 全域
+// Physical groups
+Physical Line("bottom") = {1};    // reflecting boundary
+Physical Line("right")  = {2};    // right (PML)
+Physical Line("top")    = {3};    // top (PML)
+Physical Line("left")   = {4};    // left (PML)
+Physical Surface("domain") = {1}; // whole domain
 
-// メッシュアルゴリズム（Frontal-Delaunay: 高品質三角形）
+// Mesh algorithm (Frontal-Delaunay: high-quality triangles)
 Mesh.Algorithm = 6;
 Mesh.RecombineAll = 0;
 Mesh.CharacteristicLengthMin = 0.002500;

@@ -1,23 +1,26 @@
 # -*- coding: utf-8 -*-
 """
-freq_check_fem_fields.py — FEM 周波数追試（音場保存版）
+freq_check_fem_fields.py — FEM frequency-variation check, field-saving variant
 ====================================================================
-同一の物理スケール（L=4 m, T=0.2 m, a=0.5, M=200, 同一メッシュ・PML設定）
-のまま周波数だけを変えて、FEM＋Cr法パイプラインの誤差を確認する。
+Same computation as freq_check_fem.py (physical scale of the paper:
+L=4 m, T=0.2 m, a=0.5, M=200, same mesh and PML settings; only the
+frequency changes), but additionally stores p_obs and p_ref for both cases
+in fields/.
 
-使い方（このファイルを code/ フォルダに置いて実行）:
-    python3 freq_check_fem_fields.py 1500 2 2    # まず基準の再現確認（6.0/6.2%が出るはず）
-    python3 freq_check_fem_fields.py 500  2 2    # 低域（余裕側）
-    python3 freq_check_fem_fields.py 3000 4 4    # 高域（メッシュ限界側、MM打切り±4）
+Run (from the code directory):
+    python3 freq_check_fem_fields.py 1500 2 2    # baseline (should reproduce ~6.0 / 6.2 %)
+    python3 freq_check_fem_fields.py 500  2 2    # low-frequency side
+    python3 freq_check_fem_fields.py 3000 4 4    # high-frequency side (mesh limit, MM truncation +-4)
 
-引数: <周波数Hz> <MM打切りM> <MM打切りN>
+Arguments: <freq_Hz> <MM truncation M> <MM truncation N>
 
-注意:
-  - 既存の ref_case*.npy / results/ は一切上書きしません
-    （参照解はメモリ上で生成し、_load_reference を差し替えて使用）。
-  - PML伸長係数は cfg.K に依存するため、周波数ごとにメッシュ組み立てを
-    やり直します（setup_fem_system を再実行）。
-  - 3000 Hz は伝搬回折次数が±3まで増えるため MM 打切りを ±4 に上げてください。
+Notes:
+  - Existing ref_case*.npy / results/ files are never overwritten: the
+    reference is generated in memory and fem._load_reference is replaced.
+  - The PML stretching depends on cfg.K, so the FEM system is reassembled
+    for every frequency (setup_fem_system is re-run).
+  - At 3000 Hz diffraction orders up to +-3 propagate, so raise the MM
+    truncation to +-4.
 """
 import sys
 import time
@@ -27,7 +30,7 @@ import sim_config as cfg
 
 
 def set_freq(f: float) -> None:
-    """sim_config の周波数関連定数を一括更新する。"""
+    """Update all frequency-dependent constants of sim_config at once."""
     cfg.FREQ  = f
     cfg.OMEGA = 2.0 * np.pi * f
     cfg.K     = cfg.OMEGA / cfg.C
@@ -40,7 +43,7 @@ def main() -> None:
     Nord = int(sys.argv[3])
     set_freq(f)
 
-    # 周波数設定後に import
+    # Import after the frequency is set
     import reference_solver_v2 as ref
     import cr_builder_v2 as crb
     import fem_solver_v2_single_fixed as fem
@@ -53,7 +56,7 @@ def main() -> None:
           f"2L/lam={2*cfg.REFLECTOR_LENGTH/lam:.1f}  T/lam={T/lam:.2f}  "
           f"MM orders M=N={Mord} ===", flush=True)
 
-    # ── 参照解（メモリ上に生成、ファイルは書かない）─────────────────────
+    # --- reference solutions (generated in memory, no files written) ---
     XX, YY = np.meshgrid(cfg.OBS_X, cfg.OBS_Y)
     t0 = time.perf_counter()
     p1_ref = ref.compute_field_rigid(XX, YY, 0.0, 0.0, k, cfg.Y_BC)
@@ -61,22 +64,22 @@ def main() -> None:
                                     T=T, a=a, M=Mord, N=Nord,
                                     N_kx_synth=500, N_x_bnd=801)
     refs = {"case1": p1_ref, "case2": p2_ref}
-    print(f"  参照解 完了 ({time.perf_counter()-t0:.1f} s)", flush=True)
+    print(f"  reference done ({time.perf_counter()-t0:.1f} s)", flush=True)
 
-    # _load_reference を差し替え（既存 ref_case*.npy を汚さないため）
+    # Replace _load_reference so that the existing ref_case*.npy are untouched
     fem._load_reference = lambda label, shape: (
         refs[label] if refs[label].shape == shape else None)
 
-    # ── Cr 行列 ──────────────────────────────────────────────────────────
+    # --- Cr matrices ---
     Cr1 = np.eye(M, dtype=complex)
     Cr2 = crb.build_Cr_case2(k, lam, M, T, a, Mord, Nord)
 
-    # ── FEM 系の組み立て（PMLがKに依存するため周波数ごとに再構築）────────
+    # --- FEM assembly (rebuilt per frequency because the PML depends on K) ---
     t0  = time.perf_counter()
     sy  = fem.setup_fem_system()
-    print(f"  FEM 組み立て 完了 ({time.perf_counter()-t0:.1f} s)", flush=True)
+    print(f"  FEM assembly done ({time.perf_counter()-t0:.1f} s)", flush=True)
 
-    # ── 両ケース実行（音場を fields/ に保存）────────────────────────────
+    # --- run both cases and save the fields to fields/ ---
     import os
     os.makedirs("fields", exist_ok=True)
     tag = f"{int(f):04d}"
@@ -92,7 +95,7 @@ def main() -> None:
         eps = res.eps_L2
         print(f"  {label}: eps_L2 = {eps*100:.2f}%  "
               f"({res.elapsed_s:.1f} s)" if eps is not None
-              else f"  {label}: 参照解の形状不一致", flush=True)
+              else f"  {label}: reference shape mismatch", flush=True)
 
     print("[done]", flush=True)
 

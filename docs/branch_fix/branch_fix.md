@@ -50,8 +50,7 @@ percentage points and keeps its shape.
 ## Reproduction
 
 `run_fem_official.sh` reruns the FEM part end to end (single case → local
-baseline → M sweep → figures); `fem_official_20260919.log` is the log of the run
-that produced the published FEM numbers. `evanescent_check.py` and
+baseline → M sweep → figures). `evanescent_check.py` and
 `triangle_check_fem.py` contain the branch-selectable mode-matching utilities and
 the three-way (mode matching / local / proposed) consistency check.
 

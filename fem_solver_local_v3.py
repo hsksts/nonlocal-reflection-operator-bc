@@ -1,37 +1,34 @@
 """
 fem_solver_local_v3.py
 ======================
-2D FEM Helmholtz ソルバー（PML + 局所インピーダンス境界条件）
+2D FEM Helmholtz solver with PML and a conventional local impedance boundary
+condition.  Serves as the non-Cr baseline for comparison with the
+wavenumber-domain (Cr) solver.
 
-【目的】
-  指導教員のFB「比較対象は，通常の手続きでメッシュを切って求めたBEM/FEMの解
-  にすべき」への対応として追加された、Cr 法ではない通常局所アドミタンス法。
+Boundary condition:
+    dp/dn + i*k*gamma(x)*p = 0   on  y = y_bc, x in [x_l, x_r]
+where gamma(x) is the periodic step function from local_impedance.py.
+Outside the reflector (x < x_l or x > x_r) gamma = 1 (anechoic).
 
-  境界条件:
-      ∂p/∂n + i·k·γ(x)·p = 0   on  y = y_bc, x ∈ [x_l, x_r]
-  ここで γ(x) は local_impedance.py の周期 step 関数。
-  反射面外（x < x_l または x > x_r）は γ = 1（無響）として処理。
+Difference from fem_solver_v2_single_fixed.py (Cr method):
+  - Cr method: the nonlocal operator Cr -> Y -> F^H Y F is inserted into C.
+  - This solver: gamma(x) is integrated with Gauss-Legendre quadrature on each
+    boundary edge and the local boundary mass matrix is assembled directly
+    (no F matrix, no kx domain).
 
-【fem_solver_v2.py (Cr 法) との違い】
-  - Cr 法: 波数領域 Cr → Y → F†YF を介して非局所演算子を C 行列に組み込む
-  - 本ソルバー: 境界エッジごとに γ(x) を Gauss-Legendre 積分して局所
-                境界質量行列を直接組み立てる（F 行列・kx 領域は使わない）
+Inputs  : sim_config.py, the FEM mesh (cfg.MESH_PATH),
+          ref_<case>.npy (mode-matching reference, optional)
+Outputs (in results/):
+  fem_loc_case{1,2}_pobs.npy    pressure on the observation grid
+  fem_loc_case{1,2}_pref.npy    reference field (mode-matching solution)
+  fem_loc_case{1,2}.csv         (x, y, |p|) table
+Run     : python fem_solver_local_v3.py
 
-【Spyder での実行方法】
-  1. sim_config.py の★ユーザー設定を確認する
-  2. このファイルを F5 で実行する
-
-【出力ファイル（results/ フォルダ）】
-  fem_loc_case{1,2}_pobs.npy    観測場の音圧
-  fem_loc_case{1,2}_pref.npy    参照場（モードマッチング厳密解）
-  fem_loc_case{1,2}.csv         (x, y, |p|) テーブル
-
-【符号系について】
-  v2 と同じ符号系を使用。FEM 弱形式:
-      K·p − k²·M·p + (boundary term) = source
-  v2 では boundary term を「−i·k·ρc·C」として実装している。
-  C = (1/ρc)·M_b (γ=1 のとき) → 弱形式上は γ=1 で「−i·k·M_b·p」が加わり、
-  反射係数 R = 0 (anechoic) として動作する。本ソルバーも同じ符号系。
+Sign convention: identical to the Cr solver.  FEM weak form
+    K p - k^2 M p + (boundary term) = source
+with the boundary term implemented as -i*k*rho*c*C.  For gamma = 1,
+C = (1/rho c) M_b, so the weak form gains -i*k*M_b*p and the boundary acts as
+an anechoic termination (reflection coefficient R = 0).
 """
 
 import os
@@ -55,7 +52,7 @@ plt.rcParams.update({"font.size": 11, "axes.labelsize": 12, "figure.dpi": 150})
 
 
 # =============================================================================
-# データクラス
+# Data class
 # =============================================================================
 @dataclass
 class FEMLocResult:
@@ -70,7 +67,7 @@ class FEMLocResult:
 
 
 # =============================================================================
-# 参照解・誤差
+# Reference solution and error measures
 # =============================================================================
 def _load_reference(case_label, shape):
     fname = f"ref_{case_label}.npy"
@@ -78,12 +75,12 @@ def _load_reference(case_label, shape):
         arr = np.load(fname).astype(np.complex128)
         if arr.shape == shape:
             return arr
-        print(f"  [warn] ref shape {arr.shape} ≠ {shape}")
+        print(f"  [warn] ref shape {arr.shape} != {shape}")
     return None
 
 
 def _rel_l2(p, p_ref):
-    """複素圧力場の相対 L2 誤差（論文式 (68) と同じ）"""
+    """Relative L2 error of the complex pressure field (paper Eq. (68))"""
     pc    = np.asarray(p,     dtype=np.complex128).ravel()
     rc    = np.asarray(p_ref, dtype=np.complex128).ravel()
     mask  = ~np.isnan(pc) & ~np.isnan(rc)
@@ -94,7 +91,7 @@ def _rel_l2(p, p_ref):
 
 
 def _rel_l2_mag(p, p_ref):
-    """振幅ベースの相対 L2 誤差（診断用）"""
+    """Amplitude-based relative L2 error (diagnostic)"""
     pa    = np.abs(p).ravel()
     refa  = np.abs(p_ref).ravel()
     mask  = ~np.isnan(pa) & ~np.isnan(refa)
@@ -105,7 +102,7 @@ def _rel_l2_mag(p, p_ref):
 
 
 # =============================================================================
-# v3 新規: 位置依存 γ(x) に基づく C 行列の構築
+# Boundary matrix C from a position-dependent gamma(x)
 # =============================================================================
 def _build_C_local(points, triangles,
                    y_bc, y_tol,
@@ -113,38 +110,39 @@ def _build_C_local(points, triangles,
                    gamma_reflector_func,
                    gamma_outside=1.0+0.0j):
     """
-    境界（y = y_bc）上に位置依存 γ(x) を適用した境界質量行列 C を構築する。
+    Assemble the boundary mass matrix C on y = y_bc with a position-dependent
+    admittance gamma(x).
 
-    C[i, j] = ∫_{edges} Y_SI(x) · N_i(x) · N_j(x) dl
-            = ∫_{edges} (γ(x)/ρc) · N_i(x) · N_j(x) dl
+    C[i, j] = int_{edges} Y_SI(x) N_i(x) N_j(x) dl
+            = int_{edges} (gamma(x)/rho c) N_i(x) N_j(x) dl
 
-    位置 x の γ:
-      x_l_refl ≤ x ≤ x_r_refl  → gamma_reflector_func(x)
-      x < x_l_refl or x > x_r_refl → gamma_outside (デフォルト 1: anechoic)
+    gamma at position x:
+      x_l_refl <= x <= x_r_refl   -> gamma_reflector_func(x)
+      x < x_l_refl or x > x_r_refl -> gamma_outside (default 1: anechoic)
 
     Parameters
     ----------
     points : (N, 2) ndarray
-        節点座標
+        Node coordinates
     triangles : (Nt, 3) int ndarray
-        三角形要素の節点インデックス
+        Node indices of the triangular elements
     y_bc : float
-        境界の y 座標
+        y coordinate of the boundary
     y_tol : float
-        境界節点判定の許容誤差
+        Tolerance for identifying boundary nodes
     x_l_refl, x_r_refl : float
-        反射面の x 範囲
+        x extent of the reflector
     gamma_reflector_func : callable
-        γ(x) を返す関数（反射面内）
+        Function returning gamma(x) on the reflector
     gamma_outside : complex
-        反射面外の γ（デフォルト 1: anechoic）
+        gamma outside the reflector (default 1: anechoic)
 
     Returns
     -------
     C : scipy.sparse.csr_matrix (num_nodes, num_nodes)
-        弱形式の境界質量行列（Y_SI = γ/(ρc) を含む）
+        Boundary mass matrix of the weak form (includes Y_SI = gamma/(rho c))
     edges_info : dict
-        診断情報（edge数, reflector edge数 など）
+        Diagnostics (number of edges, reflector edges, ...)
     """
     num_nodes = points.shape[0]
     rho_c     = cfg.RHO * cfg.C
@@ -152,7 +150,7 @@ def _build_C_local(points, triangles,
     boundary_nodes = np.where(np.abs(points[:, 1] - y_bc) < y_tol)[0]
     bnd_set        = set(boundary_nodes.tolist())
 
-    # エッジ抽出
+    # Extract boundary edges
     edges = []
     for tri in triangles:
         for e in [(0, 1), (1, 2), (2, 0)]:
@@ -161,7 +159,7 @@ def _build_C_local(points, triangles,
                 edges.append(tuple(sorted((n1, n2))))
     edges = list(set(edges))
 
-    # 反射面内 / 外を分類
+    # Classify edges as inside / outside the reflector
     n_refl_edges  = 0
     n_outer_edges = 0
 
@@ -171,9 +169,9 @@ def _build_C_local(points, triangles,
         x1 = points[n1, 0]
         x2 = points[n2, 0]
         x_mid = 0.5 * (x1 + x2)
-        length = abs(x2 - x1)  # y=y_bc 上のエッジなので x 方向のみ
+        length = abs(x2 - x1)  # edge lies on y = y_bc, so only x matters
 
-        # 順序付け（積分時に x1 < x2 で扱いたい）
+        # Order the nodes so that x1 < x2 for the integration
         if x1 > x2:
             x1, x2 = x2, x1
             n_a, n_b = n2, n1
@@ -181,21 +179,21 @@ def _build_C_local(points, triangles,
             n_a, n_b = n1, n2
 
         if x_l_refl - y_tol <= x_mid <= x_r_refl + y_tol:
-            # 反射面内: γ(x) を GL 積分
+            # On the reflector: Gauss-Legendre integration of gamma(x)
             M_edge_gamma = locimp.integrate_edge_admittance_mass(
                 x1, x2, gamma_reflector_func, n_gauss=5)
             n_refl_edges += 1
         else:
-            # 反射面外: 定数 γ = gamma_outside（通常 anechoic = 1）
-            # ∫γ·N_i·N_j dl = γ·(L/6)·[[2,1],[1,2]]
+            # Outside the reflector: constant gamma = gamma_outside (anechoic = 1)
+            # int gamma N_i N_j dl = gamma (L/6) [[2,1],[1,2]]
             M_edge_gamma = (length / 6.0) * np.array(
                 [[2.0, 1.0], [1.0, 2.0]], dtype=complex) * gamma_outside
             n_outer_edges += 1
 
-        # Y_SI = γ/(ρc) に変換
+        # Convert to Y_SI = gamma/(rho c)
         M_edge_Y = M_edge_gamma / rho_c
 
-        # アセンブル
+        # Assemble
         C_lil[n_a, n_a] += M_edge_Y[0, 0]
         C_lil[n_a, n_b] += M_edge_Y[0, 1]
         C_lil[n_b, n_a] += M_edge_Y[1, 0]
@@ -212,7 +210,7 @@ def _build_C_local(points, triangles,
 
 
 # =============================================================================
-# K, M の組み立て（v2 と同じ。完全コピー）
+# Assembly of K and M (identical to the Cr solver)
 # =============================================================================
 def _s_factor(coord, lo, hi, k, t, sm=50.0, left=True, right=True):
     s = 0.0
@@ -224,7 +222,7 @@ def _s_factor(coord, lo, hi, k, t, sm=50.0, left=True, right=True):
 
 
 def _build_KM(points, triangles):
-    """PML 含む K, M 行列の組み立て（v2 と同一）"""
+    """Assemble the stiffness and mass matrices K, M including the PML"""
     num_nodes = points.shape[0]
     x_min, x_max = points[:, 0].min(), points[:, 0].max()
     y_min, y_max = points[:, 1].min(), points[:, 1].max()
@@ -269,10 +267,10 @@ def _build_KM(points, triangles):
 
 
 # =============================================================================
-# 1ケース実行
+# Single-case run
 # =============================================================================
 def _make_gamma_func(case_label: str) -> Callable:
-    """case_label に対応する γ(x) 関数を返す"""
+    """Return the gamma(x) function for the given case label"""
     def _gamma(x):
         return locimp.gamma_case(
             case_label, x,
@@ -288,10 +286,10 @@ def _run_case(case_label,
               points, triangles,
               K_mat, M_mat,
               obs_xx, obs_yy):
-    """FEM (局所インピーダンス) を 1 ケース実行する"""
+    """Run the local-impedance FEM for one case"""
     t0 = time.perf_counter()
 
-    # C 行列の組み立て（γ(x) 位置依存）
+    # Assemble C with the position-dependent gamma(x)
     gamma_func = _make_gamma_func(case_label)
     x_l = -cfg.REFLECTOR_LENGTH / 2.0
     x_r =  cfg.REFLECTOR_LENGTH / 2.0
@@ -303,20 +301,20 @@ def _run_case(case_label,
         gamma_outside=1.0 + 0.0j,
     )
 
-    # システム方程式
+    # System matrix
     A = K_mat - 1j * cfg.K * cfg.RHO * cfg.C * C_csr - (cfg.K ** 2) * M_mat
 
-    # 音源
+    # Source
     num_nodes = points.shape[0]
     b         = np.zeros(num_nodes, dtype=np.complex128)
     source_idx = np.argmin(np.linalg.norm(points - cfg.SOURCE_POS, axis=1))
     b[source_idx] = 1.0
 
-    # 求解
+    # Solve
     phi = spsolve(A.tocsr(), b)
-    p   = phi   # v2 と同じ: p = phi (スケール = (i/4)H₀)
+    p   = phi   # as in the Cr solver: p = phi (scale = (i/4) H0)
 
-    # 観測格子へ補間
+    # Interpolate onto the observation grid
     XX, YY = np.meshgrid(obs_xx, obs_yy)
     triang = Triangulation(points[:, 0], points[:, 1], triangles)
     interp_re = LinearTriInterpolator(triang, np.real(p))
@@ -327,7 +325,7 @@ def _run_case(case_label,
 
     p_ref = _load_reference(case_label, p_obs.shape)
     if p_ref is None:
-        print(f"  [warn] 参照解なし: {case_label}  期待 shape={p_obs.shape}")
+        print(f"  [warn] no reference solution for {case_label}  (expected shape={p_obs.shape})")
 
     eps     = _rel_l2(p_obs, p_ref)     if p_ref is not None else None
     eps_mag = _rel_l2_mag(p_obs, p_ref) if p_ref is not None else None
@@ -344,7 +342,7 @@ def _run_case(case_label,
 
 
 # =============================================================================
-# 描画・エクスポート
+# Plotting and export
 # =============================================================================
 def _plot_fields(results, save_dir):
     for res in results:
@@ -371,7 +369,7 @@ def _export_csv(res, save_dir):
     fpath  = os.path.join(save_dir, f"fem_loc_{res.case_label}.csv")
     np.savetxt(fpath, data, delimiter=",",
                 header="x,y,|p|", comments="", fmt="%.6e")
-    print(f"  [csv] 保存 → {fpath}")
+    print(f"  [csv] saved -> {fpath}")
 
 
 def _export_npy(res, save_dir):
@@ -380,11 +378,11 @@ def _export_npy(res, save_dir):
     np.save(os.path.join(save_dir, f"{stem}_pobs.npy"), res.p_obs)
     if res.p_ref is not None:
         np.save(os.path.join(save_dir, f"{stem}_pref.npy"), res.p_ref)
-    print(f"  [npy] 保存 → {stem}_pobs.npy")
+    print(f"  [npy] saved -> {stem}_pobs.npy")
 
 
 # =============================================================================
-# エントリーポイント（F5 で直接実行）
+# Entry point
 # =============================================================================
 if __name__ == "__main__":
 
@@ -393,27 +391,27 @@ if __name__ == "__main__":
     obs_xx, obs_yy = cfg.OBS_X, cfg.OBS_Y
     case_names     = {1: "case1", 2: "case2"}
 
-    # メッシュ読み込み
+    # Read the mesh
     if not pathlib.Path(cfg.MESH_PATH).exists():
-        raise FileNotFoundError(f"メッシュが見つかりません: {cfg.MESH_PATH}")
+        raise FileNotFoundError(f"Mesh not found: {cfg.MESH_PATH}")
     mesh      = meshio.read(cfg.MESH_PATH)
     points    = mesh.points[:, :2].copy()
     triangles = mesh.cells_dict["triangle"]
-    print(f"[info] 節点数={points.shape[0]}, 要素数={len(triangles)}")
+    print(f"[info] nodes={points.shape[0]}, elements={len(triangles)}")
 
-    # K, M 組み立て
-    print("[info] K, M 組み立て中 ...", end=" ", flush=True)
+    # Assemble K, M
+    print("[info] assembling K, M ...", end=" ", flush=True)
     t0 = time.perf_counter()
     K_csr, M_csr = _build_KM(points, triangles)
-    print(f"完了 ({time.perf_counter() - t0:.1f} s)")
+    print(f"done ({time.perf_counter() - t0:.1f} s)")
 
     print(f"\n{'='*60}")
-    print(f"  FEM (local impedance) - v3 baseline solver")
-    print(f"  γ_open  = {cfg.LOCAL_GAMMA_OPEN}")
-    print(f"  γ_closed= {cfg.LOCAL_GAMMA_CLOSED}")
+    print(f"  FEM (local impedance) - baseline solver")
+    print(f"  gamma_open  = {cfg.LOCAL_GAMMA_OPEN}")
+    print(f"  gamma_closed= {cfg.LOCAL_GAMMA_CLOSED}")
     print(f"  Case 2: T = {cfg.T_SLIT_LOCAL} m, a = {cfg.A_SLIT_LOCAL}")
-    print(f"  γ(x) は境界エッジ毎に 5 点 Gauss-Legendre で積分")
-    print(f"  システム: A = K - i·k·ρ·c·C(γ(x)) - k²·M")
+    print(f"  gamma(x) integrated per boundary edge with 5-point Gauss-Legendre")
+    print(f"  system: A = K - i*k*rho*c*C(gamma(x)) - k^2*M")
     print(f"{'='*60}\n")
 
     results = []
@@ -423,22 +421,22 @@ if __name__ == "__main__":
         res = _run_case(label, points, triangles, K_csr, M_csr,
                         obs_xx, obs_yy)
         results.append(res)
-        eps_str = f"ε_L2(cx)={res.eps_L2:.4f}" if res.eps_L2 is not None else "参照解なし"
-        mag_str = f", ε_L2(mag)={res.eps_L2_mag:.4f}" if res.eps_L2_mag is not None else ""
-        print(f"     完了 ({res.elapsed_s:.1f} s,  {eps_str}{mag_str})")
+        eps_str = f"eps_L2(cx)={res.eps_L2:.4f}" if res.eps_L2 is not None else "no reference"
+        mag_str = f", eps_L2(mag)={res.eps_L2_mag:.4f}" if res.eps_L2_mag is not None else ""
+        print(f"     done ({res.elapsed_s:.1f} s,  {eps_str}{mag_str})")
         _export_csv(res, save_dir)
         _export_npy(res, save_dir)
 
     _plot_fields(results, save_dir)
 
-    # 結果サマリ
-    print(f"\n{'─'*60}")
-    print(f"  FEM 局所インピーダンス法 結果サマリ")
-    print(f"{'─'*60}")
-    print(f"  {'Case':<8}  {'ε_L2(cx)':>12}  {'ε_L2(mag)':>12}  {'t [s]':>8}")
+    # Summary
+    print(f"\n{'-'*60}")
+    print(f"  FEM local-impedance method: summary")
+    print(f"{'-'*60}")
+    print(f"  {'Case':<8}  {'eps_L2(cx)':>12}  {'eps_L2(mag)':>12}  {'t [s]':>8}")
     for res in results:
         eps_str = f"{res.eps_L2:.4f}"     if res.eps_L2     is not None else "  N/A"
         mag_str = f"{res.eps_L2_mag:.4f}" if res.eps_L2_mag is not None else "  N/A"
         print(f"  {res.case_label:<8}  {eps_str:>12}  {mag_str:>12}  {res.elapsed_s:>8.1f}")
 
-    print("\n[完了]  Next: run postprocess_v3.py for 3-way comparison.")
+    print("\n[done]")

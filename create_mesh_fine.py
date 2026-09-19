@@ -1,32 +1,35 @@
 """
 create_mesh_fine.py
 ===================
-rectangle2_pml3_reordered.msh より細かいメッシュを生成する。
+Generate a refined FEM mesh with the same domain layout as
+rectangle2_pml3_reordered.msh.
 
-【実行手順】
-  Step 1: このスクリプトを F5 で実行 → .geo ファイルを生成
-  Step 2: ターミナルで以下を実行してメッシュ化:
+Workflow
+  Step 1: write the Gmsh .geo file
+  Step 2: mesh it with gmsh (called automatically if gmsh is on PATH,
+          otherwise run
             gmsh rectangle2_pml3_fine.geo -2 -format msh2 -o rectangle2_pml3_fine.msh
-  Step 3: 再度このスクリプトを F5 で実行 → ノード並び替え済み .msh を生成
+          by hand and re-run this script)
+  Step 3: renumber the nodes so that the boundary nodes on y = -1.5 come
+          first, sorted by x (required by the FEM solver's C_offset logic)
 
-  または REORDER_ONLY = False のまま F5 で実行すると
-  gmsh コマンドの自動呼び出しも試みます（gmsh が PATH にある場合）。
+Run:  python create_mesh_fine.py
 
-【ドメイン構成（元メッシュと同一）】
-  全体: x ∈ [-3, 3], y ∈ [-1.5, 3]
-  PML 厚さ: 1.0 m（x 両側・y 上側）
-  内部領域: x ∈ [-2, 2], y ∈ [-1.5, 2]
-  反射面境界: y = -1.5（下面）
+Domain (identical to the original mesh)
+  full domain : x in [-3, 3], y in [-1.5, 3]
+  PML         : 1.0 m thick on both x sides and on the top (y) side
+  interior    : x in [-2, 2], y in [-1.5, 2]
+  reflecting boundary: y = -1.5 (bottom edge)
 
-【要素サイズ設定】
-  元メッシュ:    h ≈ 0.010 m → 約 23 要素/波長 @ 1500 Hz
-  ★ 細かいメッシュ: H_FINE で指定（デフォルト 0.005 m → 約 46 要素/波長）
+Element size
+  original mesh : h ~ 0.010 m -> ~23 elements per wavelength at 1500 Hz
+  refined mesh  : H_FINE (default 0.005 m -> ~46 elements per wavelength)
 
-【節点数・計算時間の目安】
-  h = 0.010 m → 節点数  313,083、K/M 組み立て約  78 s（現行）
-  h = 0.007 m → 節点数  ~630,000、K/M 組み立て約 160 s
-  h = 0.005 m → 節点数 ~1,250,000、K/M 組み立て約 320 s
-  h = 0.003 m → 節点数 ~3,500,000、K/M 組み立て約 900 s（注意）
+Approximate node counts / K,M assembly times
+  h = 0.010 m -> ~313,000 nodes,   ~78 s
+  h = 0.007 m -> ~630,000 nodes,  ~160 s
+  h = 0.005 m -> ~1,250,000 nodes, ~320 s
+  h = 0.003 m -> ~3,500,000 nodes, ~900 s
 """
 
 import os
@@ -34,29 +37,29 @@ import subprocess
 import pathlib
 
 # =============================================================================
-# ★ ユーザー設定
+# User settings
 # =============================================================================
 
-# 目標要素サイズ [m]
-# 0.005 → 約 46 要素/波長（推奨バランス）
-# 0.007 → 約 33 要素/波長（現行の1.4倍の精度で2倍の計算時間）
+# Target element size [m]
+# 0.005 -> ~46 elements per wavelength (recommended balance)
+# 0.007 -> ~33 elements per wavelength
 H_FINE = 0.005
 
-# 出力ファイル名（_reordered.msh が最終出力）
+# Output file names (_reordered.msh is the final product)
 GEO_FILE        = "rectangle2_pml3_fine.geo"
 MSH_RAW_FILE    = "rectangle2_pml3_fine.msh"
 MSH_REORDERED   = "rectangle2_pml3_fine_reordered.msh"
 
-# True: .geo ファイルのみ生成（gmsh は手動実行）
-# False: gmsh コマンドを自動呼び出し（gmsh が PATH にある場合）
+# True : only write the .geo file (run gmsh manually)
+# False: call gmsh automatically (requires gmsh on PATH)
 GEO_ONLY = False
 
-# 境界ノード並び替えの対象 y 座標
+# y coordinate of the boundary whose nodes are moved to the front
 TARGET_Y  = -1.5
 TOLERANCE = 1e-6
 
 # =============================================================================
-# ドメインパラメータ（元メッシュと同一）
+# Domain parameters (identical to the original mesh)
 # =============================================================================
 X_FULL_MIN = -3.0
 X_FULL_MAX =  3.0
@@ -65,69 +68,69 @@ Y_FULL_MAX =  3.0
 
 PML_THICKNESS = 1.0
 
-# 内部領域の境界
+# Interior (non-PML) region
 X_INT_MIN = X_FULL_MIN + PML_THICKNESS   # -2.0
 X_INT_MAX = X_FULL_MAX - PML_THICKNESS   #  2.0
 Y_INT_MAX = Y_FULL_MAX - PML_THICKNESS   #  2.0
 
-# 波長情報（参考表示用）
+# Wavelength (for reporting only)
 C    = 343.5
 FREQ = 1500.0
 LAM  = C / FREQ
 
 
 # =============================================================================
-# Step 1: .geo ファイル生成
+# Step 1: write the .geo file
 # =============================================================================
 
 def write_geo(geo_path: str, h: float) -> None:
     """
-    Gmsh .geo ファイルを生成する。
+    Write the Gmsh .geo file.
 
-    ドメイン: x ∈ [-3, 3], y ∈ [-1.5, 3]
-    境界物理グループ:
-      "bottom"   : y = -1.5（反射面）
-      "domain"   : 三角形領域全体
+    Domain: x in [-3, 3], y in [-1.5, 3]
+    Physical groups:
+      "bottom" : y = -1.5 (reflecting surface)
+      "domain" : the whole triangulated surface
     """
-    # PML 境界では要素サイズを内部と同じにする（均一メッシュ）
-    # 必要なら PML 内だけ粗くすることも可能
+    # The PML uses the same element size as the interior (uniform mesh).
+    # A coarser PML would be possible if needed.
 
     content = f"""// ============================================================
 // rectangle2_pml3_fine.geo
-// 細かいメッシュ（h = {h:.4f} m）
-// ドメイン: x ∈ [{X_FULL_MIN}, {X_FULL_MAX}], y ∈ [{Y_FULL_MIN}, {Y_FULL_MAX}]
-// 内部領域: x ∈ [{X_INT_MIN}, {X_INT_MAX}], y ∈ [{Y_FULL_MIN}, {Y_INT_MAX}]
-// PML 厚さ: {PML_THICKNESS} m
-// 要素サイズ: h = {h:.4f} m
+// Refined mesh (h = {h:.4f} m)
+// Domain  : x in [{X_FULL_MIN}, {X_FULL_MAX}], y in [{Y_FULL_MIN}, {Y_FULL_MAX}]
+// Interior: x in [{X_INT_MIN}, {X_INT_MAX}], y in [{Y_FULL_MIN}, {Y_INT_MAX}]
+// PML thickness: {PML_THICKNESS} m
+// Element size : h = {h:.4f} m
 // ============================================================
 
-// 要素サイズ
+// element size
 h = {h:.6f};
 
-// 四隅の点（左下から反時計回り）
+// corner points (counter-clockwise from bottom-left)
 Point(1) = {{ {X_FULL_MIN},  {Y_FULL_MIN}, 0, h }};
 Point(2) = {{ {X_FULL_MAX},  {Y_FULL_MIN}, 0, h }};
 Point(3) = {{ {X_FULL_MAX},  {Y_FULL_MAX}, 0, h }};
 Point(4) = {{ {X_FULL_MIN},  {Y_FULL_MAX}, 0, h }};
 
-// 辺
-Line(1) = {{1, 2}};  // 下面 y = {Y_FULL_MIN}（反射面）
-Line(2) = {{2, 3}};  // 右面
-Line(3) = {{3, 4}};  // 上面
-Line(4) = {{4, 1}};  // 左面
+// edges
+Line(1) = {{1, 2}};  // bottom y = {Y_FULL_MIN} (reflecting surface)
+Line(2) = {{2, 3}};  // right
+Line(3) = {{3, 4}};  // top
+Line(4) = {{4, 1}};  // left
 
-// 閉ループ → 面
+// closed loop -> surface
 Line Loop(1) = {{1, 2, 3, 4}};
 Plane Surface(1) = {{1}};
 
-// 物理グループ
-Physical Line("bottom") = {{1}};    // 反射面境界
-Physical Line("right")  = {{2}};    // 右面（PML）
-Physical Line("top")    = {{3}};    // 上面（PML）
-Physical Line("left")   = {{4}};    // 左面（PML）
-Physical Surface("domain") = {{1}}; // 全域
+// physical groups
+Physical Line("bottom") = {{1}};    // reflecting boundary
+Physical Line("right")  = {{2}};    // right edge (PML)
+Physical Line("top")    = {{3}};    // top edge (PML)
+Physical Line("left")   = {{4}};    // left edge (PML)
+Physical Surface("domain") = {{1}}; // whole domain
 
-// メッシュアルゴリズム（Frontal-Delaunay: 高品質三角形）
+// mesh algorithm (Frontal-Delaunay: high-quality triangles)
 Mesh.Algorithm = 6;
 Mesh.RecombineAll = 0;
 Mesh.CharacteristicLengthMin = {h * 0.5:.6f};
@@ -135,53 +138,54 @@ Mesh.CharacteristicLengthMax = {h:.6f};
 """
     with open(geo_path, "w") as f:
         f.write(content)
-    print(f"[Step 1] .geo ファイル生成 → {geo_path}")
-    print(f"         要素サイズ h = {h:.4f} m")
-    print(f"         λ/h = {LAM/h:.1f} 要素/波長 @ {FREQ:.0f} Hz")
+    print(f"[Step 1] wrote .geo file -> {geo_path}")
+    print(f"         element size h = {h:.4f} m")
+    print(f"         lambda/h = {LAM/h:.1f} elements per wavelength @ {FREQ:.0f} Hz")
 
 
 # =============================================================================
-# Step 2: gmsh でメッシュ化
+# Step 2: mesh with gmsh
 # =============================================================================
 
 def run_gmsh(geo_path: str, msh_path: str) -> bool:
-    """gmsh コマンドを呼び出してメッシュ生成する。"""
+    """Call the gmsh command-line tool to generate the mesh."""
     cmd = ["gmsh", geo_path, "-2", "-format", "msh2", "-o", msh_path]
-    print(f"\n[Step 2] gmsh 実行: {' '.join(cmd)}")
+    print(f"\n[Step 2] running gmsh: {' '.join(cmd)}")
     try:
         result = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
         if result.returncode == 0:
-            print(f"         メッシュ生成完了 → {msh_path}")
+            print(f"         mesh written -> {msh_path}")
             return True
         else:
             print(f"[ERROR] gmsh failed:\n{result.stderr}")
             return False
     except FileNotFoundError:
-        print("[ERROR] gmsh が見つかりません。")
-        print("        手動で以下を実行してください:")
+        print("[ERROR] gmsh not found.")
+        print("        Run the following manually:")
         print(f"        gmsh {geo_path} -2 -format msh2 -o {msh_path}")
         return False
     except subprocess.TimeoutExpired:
-        print("[ERROR] gmsh がタイムアウトしました。")
+        print("[ERROR] gmsh timed out.")
         return False
 
 
 # =============================================================================
-# Step 3: y = -1.5 境界ノードを先頭に並び替え（remesh2.py と同じロジック）
+# Step 3: move the y = -1.5 boundary nodes to the front of the node list
 # =============================================================================
 
 def reorder_msh(input_file: str, output_file: str,
                 target_y: float = TARGET_Y, tol: float = TOLERANCE) -> None:
     """
-    y = target_y の境界ノードを x 昇順で先頭に並び替えた .msh を生成する。
-    remesh2.py と同一のロジック。fem_solver_v2.py の C_offset 算出が正しく動く。
+    Write a .msh in which the nodes on y = target_y are numbered first,
+    sorted by increasing x.  The FEM solver relies on this ordering to
+    locate the boundary block (C_offset) in the global matrices.
     """
-    print(f"\n[Step 3] ノード並び替え: {input_file} → {output_file}")
+    print(f"\n[Step 3] reordering nodes: {input_file} -> {output_file}")
 
     with open(input_file, "r") as f:
         lines = f.readlines()
 
-    # --- セクション分割 ---
+    # --- split the file into sections ---
     header_lines, physical_names_lines, other_sections = [], [], []
     nodes_lines, elements_lines = [], []
 
@@ -216,7 +220,7 @@ def reorder_msh(input_file: str, output_file: str,
         else:
             other_sections.append(lines[i]); i += 1
 
-    # --- ノード情報を辞書に読み込み ---
+    # --- read node coordinates into a dict ---
     nodes = {}
     node_order = []
     for line in nodes_lines[2:-1]:
@@ -226,7 +230,7 @@ def reorder_msh(input_file: str, output_file: str,
         nodes[nid] = (x, y, z)
         node_order.append(nid)
 
-    # y = target_y のノードを抽出して x 昇順でソート
+    # Extract the nodes on y = target_y and sort them by x
     target_nodes = [(nid, nodes[nid])
                     for nid in node_order
                     if abs(nodes[nid][1] - target_y) < tol]
@@ -235,11 +239,11 @@ def reorder_msh(input_file: str, output_file: str,
                     for nid in node_order
                     if abs(nodes[nid][1] - target_y) >= tol]
 
-    print(f"         境界ノード数 (y={target_y}): {len(target_nodes)}")
-    print(f"         その他ノード数: {len(other_nodes)}")
-    print(f"         合計ノード数: {len(target_nodes) + len(other_nodes)}")
+    print(f"         boundary nodes (y={target_y}): {len(target_nodes)}")
+    print(f"         other nodes: {len(other_nodes)}")
+    print(f"         total nodes: {len(target_nodes) + len(other_nodes)}")
 
-    # 新しい ID マップを作成
+    # Build the old -> new ID map
     new_id_map = {}
     new_nodes  = []
     new_id = 1
@@ -253,7 +257,7 @@ def reorder_msh(input_file: str, output_file: str,
         new_nodes.append((new_id, coord))
         new_id += 1
 
-    # 要素情報の書き換え
+    # Renumber the element connectivity
     elements = []
     for line in elements_lines[2:-1]:
         parts = line.strip().split()
@@ -265,7 +269,7 @@ def reorder_msh(input_file: str, output_file: str,
         new_node_ids = [new_id_map[n] for n in node_ids]
         elements.append((elm_id, elm_type, num_tags, tags, new_node_ids))
 
-    # ファイル書き出し
+    # Write the output file
     with open(output_file, "w") as f:
         for l in header_lines:
             f.write(l)
@@ -288,15 +292,15 @@ def reorder_msh(input_file: str, output_file: str,
             f.write(f"{elm_id} {elm_type} {num_tags} {tags_str} {node_str}\n")
         f.write("$EndElements\n")
 
-    print(f"         並び替え済みメッシュ → {output_file}")
+    print(f"         reordered mesh -> {output_file}")
 
 
 # =============================================================================
-# 生成結果の確認
+# Sanity check of the generated mesh
 # =============================================================================
 
 def check_mesh(msh_path: str) -> None:
-    """生成したメッシュの基本統計を表示する。"""
+    """Print basic statistics of the generated mesh."""
     import numpy as np
 
     nodes = {}
@@ -318,7 +322,7 @@ def check_mesh(msh_path: str) -> None:
             n = int(lines[i+1].strip())
             for j in range(n):
                 parts = lines[i+2+j].strip().split()
-                if int(parts[1]) == 2:  # 三角形要素
+                if int(parts[1]) == 2:  # triangular element
                     num_tags = int(parts[2])
                     node_ids = [int(x) for x in parts[3+num_tags:]]
                     triangles.append(node_ids)
@@ -326,7 +330,7 @@ def check_mesh(msh_path: str) -> None:
         else:
             i += 1
 
-    # 要素辺長の統計
+    # Edge-length statistics
     edge_lengths = []
     for tri in triangles[:100000]:
         pts = [nodes[n] for n in tri]
@@ -338,57 +342,57 @@ def check_mesh(msh_path: str) -> None:
     xs = [v[0] for v in nodes.values()]
     ys = [v[1] for v in nodes.values()]
 
-    print(f"\n[確認] {msh_path}")
-    print(f"  節点数    : {len(nodes):,}")
-    print(f"  三角形要素数: {len(triangles):,}")
-    print(f"  ドメイン   : x=[{min(xs):.2f}, {max(xs):.2f}]  y=[{min(ys):.2f}, {max(ys):.2f}]")
-    print(f"  辺長 平均  : {np.mean(edge_lengths):.5f} m")
-    print(f"  辺長 最大  : {np.max(edge_lengths):.5f} m")
-    print(f"  要素/波長  : {LAM/np.mean(edge_lengths):.1f} (平均) / {LAM/np.max(edge_lengths):.1f} (最小)")
+    print(f"\n[Check] {msh_path}")
+    print(f"  nodes       : {len(nodes):,}")
+    print(f"  triangles   : {len(triangles):,}")
+    print(f"  domain      : x=[{min(xs):.2f}, {max(xs):.2f}]  y=[{min(ys):.2f}, {max(ys):.2f}]")
+    print(f"  edge length, mean : {np.mean(edge_lengths):.5f} m")
+    print(f"  edge length, max  : {np.max(edge_lengths):.5f} m")
+    print(f"  elements/wavelength: {LAM/np.mean(edge_lengths):.1f} (mean) / {LAM/np.max(edge_lengths):.1f} (min)")
 
-    # 境界ノード数
+    # Number of boundary nodes
     bnd_nodes = [nid for nid, (x, y) in nodes.items()
                  if abs(y - TARGET_Y) < TOLERANCE]
-    print(f"  境界ノード数 (y={TARGET_Y}): {len(bnd_nodes)}")
+    print(f"  boundary nodes (y={TARGET_Y}): {len(bnd_nodes)}")
 
 
 # =============================================================================
-# メイン
+# Main
 # =============================================================================
 
 if __name__ == "__main__":
 
     print("=" * 60)
-    print(f"  細かいメッシュ生成")
-    print(f"  目標要素サイズ: h = {H_FINE:.4f} m")
-    print(f"  → λ/h ≈ {LAM/H_FINE:.1f} 要素/波長 @ {FREQ:.0f} Hz")
-    print(f"  (元メッシュ: h ≈ 0.010 m → λ/h ≈ {LAM/0.010:.1f})")
+    print(f"  Refined mesh generation")
+    print(f"  target element size: h = {H_FINE:.4f} m")
+    print(f"  -> lambda/h ~ {LAM/H_FINE:.1f} elements per wavelength @ {FREQ:.0f} Hz")
+    print(f"  (original mesh: h ~ 0.010 m -> lambda/h ~ {LAM/0.010:.1f})")
     print("=" * 60)
 
-    # Step 1: .geo ファイル生成
+    # Step 1: write the .geo file
     write_geo(GEO_FILE, H_FINE)
 
-    # Step 2: gmsh でメッシュ化
+    # Step 2: mesh with gmsh
     msh_ok = False
     if not GEO_ONLY:
         msh_ok = run_gmsh(GEO_FILE, MSH_RAW_FILE)
     else:
-        print(f"\n[Step 2] GEO_ONLY = True のためスキップ")
-        print(f"         手動で以下を実行してください:")
+        print(f"\n[Step 2] skipped (GEO_ONLY = True)")
+        print(f"         Run the following manually:")
         print(f"         gmsh {GEO_FILE} -2 -format msh2 -o {MSH_RAW_FILE}")
 
-    # Step 3: ノード並び替え
+    # Step 3: reorder nodes
     if msh_ok or pathlib.Path(MSH_RAW_FILE).exists():
         reorder_msh(MSH_RAW_FILE, MSH_REORDERED)
 
-        # 生成結果の確認
+        # Check the result
         if pathlib.Path(MSH_REORDERED).exists():
             check_mesh(MSH_REORDERED)
-            print(f"\n[完了]  {MSH_REORDERED}")
-            print(f"\n  次のステップ:")
-            print(f"  sim_config.py の MESH_PATH を以下に変更してください:")
+            print(f"\n[Done]  {MSH_REORDERED}")
+            print(f"\n  Next step:")
+            print(f"  set MESH_PATH in sim_config.py to:")
             print(f"    MESH_PATH = \"{MSH_REORDERED}\"")
     else:
         if not GEO_ONLY:
-            print(f"\n  .geo ファイルのみ生成しました: {GEO_FILE}")
-            print(f"  gmsh を手動実行後、このスクリプトを再実行してください。")
+            print(f"\n  Only the .geo file was written: {GEO_FILE}")
+            print(f"  Run gmsh manually, then re-run this script.")

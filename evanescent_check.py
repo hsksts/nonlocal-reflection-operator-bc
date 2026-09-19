@@ -1,8 +1,20 @@
 # -*- coding: utf-8 -*-
 """
-evanescent_check.py — 枝選択つきMMユーティリティ（再作成版）
-legacy: ky_evan = -i*sqrt(kx^2-k^2) (現行 mode_matching_utils と同一)
-decay : ky_evan = +i*sqrt(kx^2-k^2) (e^{+iky y} 規約での物理減衰枝)
+evanescent_check.py
+===================
+Mode-matching utilities with a selectable evanescent branch of ky, used to
+check the sign convention of the evanescent diffraction orders
+(see docs/branch_fix/).
+
+For |kx| > k the vertical wavenumber is kappa = sqrt(kx^2 - k^2) and
+  legacy: ky_evan = -i*kappa  (same as the current mode_matching_utils)
+  decay : ky_evan = +i*kappa  (physically decaying branch for the
+                               e^{+i ky y} convention, y > 0 above the boundary)
+
+The functions mirror mode_matching_utils / reference_solver_v2 with the
+branch as an extra argument; `synthesize` can optionally include the
+evanescent orders in the angular-spectrum synthesis.  This module is
+imported by the branch-check scripts and has no command-line entry point.
 """
 import numpy as np
 
@@ -16,7 +28,7 @@ def ky_branch(kx_val: complex, k: float, branch: str) -> complex:
 
 
 def mode_matching_b(kx0, k, T, a, M, N, gamma1, gamma2, branch):
-    """mode_matching_utils.mode_matching と同一の定式化（ky枝のみ可変）。"""
+    """Same formulation as mode_matching_utils.mode_matching, with a selectable ky branch."""
     gamma_ave = gamma1 * a + gamma2 * (1.0 - a)
     ky0 = ky_branch(kx0, k, branch)
     kym = np.array([ky_branch(kx0 + 2*np.pi*(i - M) / T, k, branch)

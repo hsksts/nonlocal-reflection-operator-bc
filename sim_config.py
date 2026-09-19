@@ -1,130 +1,127 @@
 """
-sim_config.py  (v3)
-===================
-BEM / FEM 共通パラメータ設定ファイル
-------------------------------------
-【使い方】
-  このファイルの「★ユーザー設定」セクションを書き換えてください。
-  cr_builder.py / bem_solver*.py / fem_solver*.py は自動でここを参照します。
+sim_config.py
+=============
+Shared parameter file for the BEM / FEM solvers.
 
-【v2 → v3 の変更点】
-  局所インピーダンス法 (bem_solver_local_v3.py / fem_solver_local_v3.py) 用の
-  パラメータを末尾に追加：
-    LOCAL_GAMMA_OPEN, LOCAL_GAMMA_CLOSED
-    T_SLIT_LOCAL, A_SLIT_LOCAL  (cr_builder_v2.py との整合性を保つため、
-                                  デフォルト値は cr_builder と同じ)
+Edit the "User settings" section below; cr_builder_v2.py, bem_solver*.py and
+fem_solver*.py import their parameters from here.  The last section holds the
+parameters of the local-impedance reference solvers
+(bem_solver_local_v3.py / fem_solver_local_v3.py).
 """
 
 import numpy as np
 
 # =============================================================================
-# ★ ユーザー設定（ここを書き換える）
+# User settings
 # =============================================================================
 
-# ── ファイルパス ─────────────────────────────────────────────────────────────
-#   M_FREQ スイープ用 Cr は cr_builder.py が自動命名して保存します
-#   （例: Cr_case1_M020.npy, Cr_case2_M080.npy）
-CR_DIR           = "."                              # Cr ファイルの保存先
-MESH_PATH        = "rectangle2_pml3_fine_reordered.msh"  # FEM メッシュ
-# MESH_PATH        = "rectangle2_pml3_reordered.msh"  # FEM メッシュ
-OUTPUT_DIR       = "results"                        # 図・CSV の出力先フォルダ
+# -- File paths ---------------------------------------------------------------
+#   Cr matrices for the M_FREQ sweep are named and saved automatically by
+#   cr_builder_v2.py (e.g. Cr_case1_M020.npy, Cr_case2_M080.npy).
+CR_DIR           = "."                              # directory holding the Cr files
+MESH_PATH        = "rectangle2_pml3_fine_reordered.msh"  # FEM mesh
+OUTPUT_DIR       = "results"                        # output folder for figures / CSV
 
-# ── 実行するケース ────────────────────────────────────────────────────────────
-#   1 = Case 1（正反射）, 2 = Case 2（スリット散乱）, [1,2] = 両方
+# -- Cases to run -------------------------------------------------------------
+#   1 = Case 1 (specular reflection), 2 = Case 2 (slit scattering), [1,2] = both
 RUN_CASES = [1, 2]
 
-# ── M_FREQ スイープ設定 ───────────────────────────────────────────────────────
-#   M_FREQ_REF  : 単体計算・音場図に使用する M
-#                 M_opt ≈ 2L/λ = 2×4.0/0.229 ≈ 35 が最適（F 行列ランク落ちの閾値）
-#   MFREQ_LIST  : スイープする M のリスト
-#                 M_opt 付近（30〜40）を細かく、前後をより粗くサンプル
+# -- M_FREQ sweep -------------------------------------------------------------
+#   M_FREQ_REF  : M used for the single-run computation and the field plots
+#                 M_opt ~ 2L/lambda = 2*4.0/0.229 ~ 35 is the optimum
+#                 (threshold beyond which the F matrix becomes rank deficient)
+#   MFREQ_LIST  : list of M values to sweep
 RUN_MFREQ_SWEEP = True
 M_FREQ_REF  = 200
-#MFREQ_LIST  = [5, 10, 15, 20, 25, 30, 35, 40, 50, 60, 80]
 MFREQ_LIST  = [5, 20, 35, 50, 100, 150, 200]
 
-# ── 境界要素数（空間解像度）────────────────────────────────────────────────
-#   波長基準で決定: λ ≈ 0.23 m, 反射面 4 m → 約 6〜10 要素/λ → 120 前後
-#   BEM / FEM ともに固定して使用（M_FREQ スイープ中は変えない）
+# -- Number of boundary elements (spatial resolution) -------------------------
+#   Chosen from the wavelength: lambda ~ 0.23 m, reflector 4 m
+#   -> about 6-10 elements per wavelength -> ~120.
+#   Kept fixed for both BEM and FEM (not changed during the M_FREQ sweep).
 NB_FIXED = 120
 
-# ── 図の保存 ──────────────────────────────────────────────────────────────────
-SAVE_FIGURES = True     # True: PDF保存  False: 画面表示のみ
+# -- Figure output ------------------------------------------------------------
+SAVE_FIGURES = True     # True: save PDF   False: show on screen only
 
 # =============================================================================
-# 物理定数（通常は変更不要）
+# Physical constants (normally unchanged)
 # =============================================================================
-RHO  = 1.205        # 空気密度 [kg/m³]
-C    = 343.5        # 音速 [m/s]
-FREQ = 1500.0       # 周波数 [Hz]
+RHO  = 1.205        # air density [kg/m^3]
+C    = 343.5        # speed of sound [m/s]
+FREQ = 1500.0       # frequency [Hz]
 
 OMEGA = 2.0 * np.pi * FREQ
 K     = OMEGA / C
-LAM   = C / FREQ    # 波長 [m]
+LAM   = C / FREQ    # wavelength [m]
 
 # =============================================================================
-# 形状・観測点（通常は変更不要）
+# Geometry and observation points (normally unchanged)
 # =============================================================================
 REFLECTOR_LENGTH = 4.0
-Y_BC             = -1.5     # 反射面の y 座標 [m]
-Y_TOL            = 1e-5     # 境界ノード判定の許容誤差
+Y_BC             = -1.5     # y coordinate of the reflecting surface [m]
+Y_TOL            = 1e-5     # tolerance for identifying boundary nodes
 
-# ── 音源強度 ──────────────────────────────────────────────────────────────────
-#   全ソルバー（参照解・BEM・FEM）で共通の音源強度 [Pa·m（2D）相当]
-#   単位は 2D グリーン関数 (i/4)H₀⁽¹⁾(kr) に対するスケール係数。
-#   デフォルト 1.0 で絶対値比較が可能。
+# -- Source strength ----------------------------------------------------------
+#   Common source strength for all solvers (reference, BEM, FEM), in 2D
+#   units (Pa*m equivalent).  It is the scale factor multiplying the 2D
+#   Green's function (i/4) H0^(1)(kr).  The default 1.0 allows comparison
+#   of absolute values.
 SOURCE_AMPLITUDE = 1.0
 
 SOURCE_POS = np.array([0.0, 0.0])
 
 OBS_X = np.linspace(-2.0,  2.0,  81)
-OBS_Y = np.linspace(-1.45, 1.95, 175)   # y: -1.5 ~ 2 m（反射面直上 0.05 m から）
+OBS_Y = np.linspace(-1.45, 1.95, 175)   # y: -1.5 .. 2 m (starting 0.05 m above the reflector)
 
 # =============================================================================
-# FEM PML（通常は変更不要）
+# FEM PML (normally unchanged)
 # =============================================================================
 PML_THICKNESS = 1.0
 SIGMA_MAX     = 50.0
 
 # =============================================================================
-# ★ v3 追加: 局所インピーダンス法のパラメータ
+# Local-impedance method parameters
 # =============================================================================
-#   bem_solver_local_v3.py / fem_solver_local_v3.py が参照する。
-#   ∂p/∂n + i·k·γ(x)·p = 0 の γ(x) を定義する。
+#   Used by bem_solver_local_v3.py / fem_solver_local_v3.py, which impose
+#   dp/dn + i*k*gamma(x)*p = 0 with the piecewise-constant gamma(x) defined here.
 #
-#   重要: T_SLIT_LOCAL, A_SLIT_LOCAL は cr_builder_v2.py の T_SLIT, A_SLIT と
-#         必ず同じ値にすること。違うとCr法と比較する物理的意味が無くなる。
-T_SLIT_LOCAL       = 0.20    # スリット周期 [m]   (cr_builder_v2.py の T_SLIT に対応)
-A_SLIT_LOCAL       = 0.50    # 閉口部の比率      (cr_builder_v2.py の A_SLIT に対応)
-LOCAL_GAMMA_OPEN   = 1.0     # 開口部の正規化アドミタンス
-                             #   1.0: 特性アドミタンス（無角度依存、最も自然な局所近似）
-                             #   モードマッチングでは cos(θ_inc) と角度依存にしているが、
-                             #   局所モデルでは「θ依存性を捨てる」のがポイント。
-LOCAL_GAMMA_CLOSED = 0.0     # 閉口部の正規化アドミタンス（剛体: 0）
+#   Important: T_SLIT_LOCAL and A_SLIT_LOCAL must equal T_SLIT and A_SLIT in
+#   cr_builder_v2.py, otherwise the comparison with the Cr method is meaningless.
+T_SLIT_LOCAL       = 0.20    # slit period [m]          (matches T_SLIT in cr_builder_v2.py)
+A_SLIT_LOCAL       = 0.50    # closed (rigid) fraction  (matches A_SLIT in cr_builder_v2.py)
+LOCAL_GAMMA_OPEN   = 1.0     # normalized admittance of the open part
+                             #   1.0: characteristic admittance, independent of angle
+                             #   (the most natural local approximation).  Mode matching
+                             #   gives the angle-dependent cos(theta_inc); the local model
+                             #   deliberately discards that angular dependence.
+LOCAL_GAMMA_CLOSED = 0.0     # normalized admittance of the closed part (rigid: 0)
 
 # =============================================================================
-# ★ v3 追加: 形状解像 BEM のパラメータ (bem_solver_geom_v3.py 用)
+# Geometry-resolving BEM parameters (bem_solver_geom_v3.py)
 # =============================================================================
-#   周期コーム形状を物理的に解像する BEM。Cr 法・局所法との 3 段階比較用。
+#   BEM that resolves the periodic comb geometry explicitly, for a three-way
+#   comparison with the Cr method and the local method.
 #
-#   形状: バー (剛体) と スリット (キャビティ) が周期的に並ぶ。
-#         バー上面 = スリット口 = Y_BC、 スリット底 = Y_BC - SLIT_DEPTH。
-#         スリット底は anechoic (γ=1) で半無限スリットを近似。
+#   Geometry: rigid bars and slits (cavities) alternate periodically.
+#         Bar top = slit mouth = Y_BC, slit bottom = Y_BC - SLIT_DEPTH.
+#         The slit bottom is anechoic (gamma = 1) to mimic a semi-infinite slit.
 #
-#   深さ d の指針: 第 1 高次モードの evanescent 減衰長 ~ 0.063 m に対し
-#         d ≥ 3·(1/κ₁) ≈ 0.2 m あれば、底面到達時の高次モード振幅は 5% 未満。
-#         d = λ ≈ 0.23 m を安全側のデフォルトとする。
-SLIT_DEPTH        = 0.23     # スリット深さ [m] (≈ λ で十分な evanescent decay)
-ELEM_SIZE_GEOM    = 0.025    # 形状解像 BEM の要素サイズ [m] (≈ λ/9, コーナー細分化なし)
+#   Choice of depth d: the evanescent decay length of the first higher-order
+#         mode is ~0.063 m, so d >= 3*(1/kappa_1) ~ 0.2 m keeps the higher-mode
+#         amplitude at the bottom below 5%.  d = lambda ~ 0.23 m is the
+#         conservative default.
+SLIT_DEPTH        = 0.23     # slit depth [m] (~ lambda, sufficient evanescent decay)
+ELEM_SIZE_GEOM    = 0.025    # element size of the geometry-resolving BEM [m] (~ lambda/9, no corner refinement)
 
 # =============================================================================
-# Cr ファイル命名規則（各スクリプトから呼び出して使う）
+# Cr file naming convention (used by every script)
 # =============================================================================
 import os as _os
 
 def cr_path(case_label: str, m_freq: int) -> str:
     """
-    Cr ファイルのパスを返す。
-    例: cr_path("case1", 80) → "./Cr_case1_M080.npy"
+    Return the path of a Cr file.
+    Example: cr_path("case1", 80) -> "./Cr_case1_M080.npy"
     """
     return _os.path.join(CR_DIR, f"Cr_{case_label}_M{m_freq:03d}.npy")

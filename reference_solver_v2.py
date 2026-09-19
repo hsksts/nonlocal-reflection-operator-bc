@@ -1,29 +1,23 @@
 """
 reference_solver_v2.py
 ======================
-モードマッチング法による参照音場の計算・保存
+Compute and save the mode-matching reference fields used to validate the
+BEM/FEM solvers.
 
-【Spyder での実行方法】
-  1. sim_config.py の★ユーザー設定を確認する
-  2. このファイルを F5 で実行する
+Run:  python reference_solver_v2.py   (parameters are read from sim_config.py)
 
-【出力ファイル】
-  ref_case1.npy : Case 1（剛体平面）参照場  shape=(Ny, Nx) complex128
-  ref_case2.npy : Case 2（スリット散乱）参照場  shape=(Ny, Nx) complex128
+Output files
+  ref_case1.npy : Case 1 (rigid plane) reference field,      shape=(Ny, Nx) complex128
+  ref_case2.npy : Case 2 (slit scattering) reference field,  shape=(Ny, Nx) complex128
 
-【アルゴリズム】
-  Case 1 : 鏡像法（剛体平面境界の厳密解）
-  Case 2 : モードマッチング + 角スペクトル合成
-    1. 点音源の境界面での角スペクトル A(kx') を計算
-    2. 各入射角に対してモードマッチングで反射係数 R(kx', n) を取得
-    3. 反射場 p_ref = ∫ ΣR_n * A * exp(i(kxn x + kyn y)) dkx' を合成
-    4. 全場 p_total = p_inc + p_ref
-
-【v2 からの変更点】
-  - _ky_complex / _mode_matching を mode_matching_utils.py に共通化
-    （cr_builder_v2.py と実装を統一）
-  - 旧バージョンにあった「_load_reference() の修正方法」コメントを削除
-    （両ソルバーで既に complex128 対応済みのため不要）
+Algorithm
+  Case 1 : image method (exact solution for a rigid plane)
+  Case 2 : mode matching + angular-spectrum synthesis
+    1. angular spectrum A(kx') of the point-source field on the boundary
+    2. reflection coefficients R(kx', n) from mode matching for each
+       incident angle
+    3. reflected field p_ref = int sum_n R_n A exp(i(kxn x + kyn y)) dkx'
+    4. total field p_total = p_inc + p_ref
 """
 
 import os
@@ -32,20 +26,20 @@ import matplotlib.pyplot as plt
 from scipy.special import hankel1
 import sim_config as cfg
 
-# [FIX] 共通モジュールから import（重複定義を解消）
+# Shared with cr_builder_v2.py
 from mode_matching_utils import ky_complex as _ky_complex, mode_matching as _mode_matching
 
 
 # =============================================================================
-# ★ ユーザー設定（ここを書き換える）
+# User settings
 # =============================================================================
 
 CASES_TO_SOLVE = [1, 2]
 
-N_KX_SYNTH = 500    # 角スペクトル合成の kx サンプル数
-N_X_BND    = 801    # 境界上の積分点数
+N_KX_SYNTH = 500    # number of kx samples for the angular-spectrum synthesis
+N_X_BND    = 801    # number of integration points on the boundary
 
-# cr_builder_v2.py と必ず合わせること
+# Must match the values in cr_builder_v2.py
 T_SLIT  = 0.20
 A_SLIT  = 0.50
 M_ORDER = 2
@@ -53,14 +47,14 @@ N_ORDER = 2
 
 
 # =============================================================================
-# Case 1: 剛体平面境界（鏡像法）
+# Case 1: rigid plane (image method)
 # =============================================================================
 
 def compute_field_rigid(X_obs: np.ndarray, Y_obs: np.ndarray,
                         x_src: float, y_src: float,
                         k: float, y_bc: float) -> np.ndarray:
     """
-    剛体平面境界 y = y_bc に対する全音場（鏡像法による厳密解）。
+    Total field above the rigid plane y = y_bc (exact image-method solution).
     """
     def _h0(r: np.ndarray) -> np.ndarray:
         return (1j / 4.0) * hankel1(0, k * r)
@@ -76,12 +70,12 @@ def compute_field_rigid(X_obs: np.ndarray, Y_obs: np.ndarray,
 
 
 # =============================================================================
-# Case 2: スリット境界（角スペクトル合成 + モードマッチング）
+# Case 2: slit boundary (angular-spectrum synthesis + mode matching)
 # =============================================================================
 
 def _angular_spectrum(p_bnd: np.ndarray, x_bnd: np.ndarray,
                       kx_synth: np.ndarray) -> np.ndarray:
-    """境界上音圧 p_bnd の角スペクトル A(kx') を計算する。"""
+    """Angular spectrum A(kx') of the boundary pressure p_bnd."""
     dx    = x_bnd[1] - x_bnd[0]
     Phase = np.exp(-1j * np.outer(kx_synth, x_bnd))
     return (dx / np.sqrt(2*np.pi)) * (Phase @ p_bnd)
@@ -91,7 +85,7 @@ def _synthesize_reflected(R_all: np.ndarray, kxn_all: np.ndarray,
                            A_kx: np.ndarray, kx_synth: np.ndarray,
                            k: float, x_1d: np.ndarray, y_1d_eff: np.ndarray
                            ) -> np.ndarray:
-    """反射場を角スペクトル合成で計算する（行列演算で高速化）。"""
+    """Reflected field by angular-spectrum synthesis (vectorized)."""
     N_kx   = len(kx_synth)
     N_diff = R_all.shape[1]
     delta  = kx_synth[1] - kx_synth[0]
@@ -123,12 +117,13 @@ def compute_field_slit(X_obs: np.ndarray, Y_obs: np.ndarray,
                        T: float, a: float, M: int, N: int,
                        N_kx_synth: int, N_x_bnd: int) -> np.ndarray:
     """
-    スリット境界に対する全音場をモードマッチング + 角スペクトル合成で計算する。
+    Total field above the slit boundary by mode matching + angular-spectrum
+    synthesis.
 
-    座標系:
-        sim_config 座標: 境界 y = y_bc = -1.5 m, 音源 y = y_src = 0 m
-        モードマッチング内部座標（境界を y=0 に置く）:
-            y_eff = y_obs - y_bc  （観測点の境界からの高さ）
+    Coordinates:
+        sim_config frame: boundary at y = y_bc = -1.5 m, source at y = y_src = 0 m
+        mode-matching frame (boundary at y = 0):
+            y_eff     = y_obs - y_bc   (height of the observation point above the boundary)
             y_src_eff = y_src - y_bc = 1.5 m
     """
     y_src_eff = y_src - y_bc
@@ -142,14 +137,14 @@ def compute_field_slit(X_obs: np.ndarray, Y_obs: np.ndarray,
     p_bnd = (1j / 4.0) * hankel1(0, k * r_bnd)
 
     kx_synth = 2*np.pi * np.linspace(-1.0/lam, 1.0/lam, N_kx_synth)
-    print(f"    角スペクトル計算 (N_kx={N_kx_synth}) ...", end=" ", flush=True)
+    print(f"    angular spectrum (N_kx={N_kx_synth}) ...", end=" ", flush=True)
     A_kx = _angular_spectrum(p_bnd, x_bnd, kx_synth)
-    print("完了")
+    print("done")
 
     R_all   = np.zeros((N_kx_synth, 2*N + 1), dtype=complex)
     kxn_all = np.zeros((N_kx_synth, 2*N + 1), dtype=complex)
 
-    print(f"    モードマッチング計算 ({N_kx_synth} 入射角) ...",
+    print(f"    mode matching ({N_kx_synth} incident angles) ...",
           end=" ", flush=True)
     for i, kx0 in enumerate(kx_synth):
         inc_deg    = float(np.degrees(np.arcsin(np.clip(kx0 / k, -1.0, 1.0))))
@@ -158,22 +153,22 @@ def compute_field_slit(X_obs: np.ndarray, Y_obs: np.ndarray,
         R, kxn     = _mode_matching(kx0, k, T, a, M, N, gamma1, gamma2)
         R_all[i, :]   = R
         kxn_all[i, :] = kxn
-    print("完了")
+    print("done")
 
     x_1d     = X_obs[0, :]
     y_1d_eff = Y_eff[:, 0]
 
-    print(f"    反射場を合成中 ({2*N+1} 回折次数 × {N_kx_synth} kx 点) ...",
+    print(f"    synthesizing reflected field ({2*N+1} diffraction orders x {N_kx_synth} kx points) ...",
           end=" ", flush=True)
     p_ref = _synthesize_reflected(R_all, kxn_all, A_kx, kx_synth,
                                    k, x_1d, y_1d_eff)
-    print("完了")
+    print("done")
 
     return p_inc + p_ref
 
 
 # =============================================================================
-# 描画・保存ユーティリティ
+# Plotting / saving
 # =============================================================================
 
 def _plot_fields(results: dict, obs_xx: np.ndarray, obs_yy: np.ndarray,
@@ -182,8 +177,8 @@ def _plot_fields(results: dict, obs_xx: np.ndarray, obs_yy: np.ndarray,
     ext = [obs_xx[0], obs_xx[-1], obs_yy[0], obs_yy[-1]]
 
     fig1, axes1 = plt.subplots(1, n, figsize=(5*n, 4), squeeze=False)
-    titles_abs = {"case1": "Case 1: $|p|$（剛体平面）",
-                  "case2": "Case 2: $|p|$（スリット散乱）"}
+    titles_abs = {"case1": "Case 1: $|p|$ (rigid plane)",
+                  "case2": "Case 2: $|p|$ (slit scattering)"}
     for col, (label, p) in enumerate(results.items()):
         ax   = axes1[0, col]
         vmax = float(np.nanpercentile(np.abs(p), 98))
@@ -193,12 +188,12 @@ def _plot_fields(results: dict, obs_xx: np.ndarray, obs_yy: np.ndarray,
         ax.set_title(titles_abs.get(label, label))
         ax.set_xlabel("$x$ [m]");  ax.set_ylabel("$y$ [m]")
         plt.colorbar(im, ax=ax, label="$|p|$")
-    plt.suptitle(f"参照音場（f = {cfg.FREQ:.0f} Hz）", y=1.01)
+    plt.suptitle(f"Reference field (f = {cfg.FREQ:.0f} Hz)", y=1.01)
     plt.tight_layout()
     if cfg.SAVE_FIGURES:
         os.makedirs(save_dir, exist_ok=True)
         fp = os.path.join(save_dir, "reference_abs.pdf")
-        fig1.savefig(fp, bbox_inches="tight");  print(f"  [fig] 保存 → {fp}")
+        fig1.savefig(fp, bbox_inches="tight");  print(f"  [fig] saved -> {fp}")
     plt.show()
 
     fig2, axes2 = plt.subplots(1, n, figsize=(5*n, 4), squeeze=False)
@@ -215,12 +210,12 @@ def _plot_fields(results: dict, obs_xx: np.ndarray, obs_yy: np.ndarray,
     plt.tight_layout()
     if cfg.SAVE_FIGURES:
         fp = os.path.join(save_dir, "reference_real.pdf")
-        fig2.savefig(fp, bbox_inches="tight");  print(f"  [fig] 保存 → {fp}")
+        fig2.savefig(fp, bbox_inches="tight");  print(f"  [fig] saved -> {fp}")
     plt.show()
 
 
 # =============================================================================
-# エントリーポイント（F5 で直接実行）
+# Entry point
 # =============================================================================
 
 if __name__ == "__main__":
@@ -238,14 +233,14 @@ if __name__ == "__main__":
     results = {}
 
     if 1 in CASES_TO_SOLVE:
-        print("[Case 1] 剛体平面（鏡像法）...", end=" ", flush=True)
+        print("[Case 1] rigid plane (image method) ...", end=" ", flush=True)
         p1 = compute_field_rigid(XX, YY, x_src, y_src, k, y_bc)
         results["case1"] = p1
         np.save("ref_case1.npy", p1)
-        print("完了  →  ref_case1.npy")
+        print("done  ->  ref_case1.npy")
 
     if 2 in CASES_TO_SOLVE:
-        print("[Case 2] スリット散乱（モードマッチング + 角スペクトル合成）")
+        print("[Case 2] slit scattering (mode matching + angular-spectrum synthesis)")
         print(f"         T={T_SLIT} m, a={A_SLIT}, M={M_ORDER}, N={N_ORDER}")
         print(f"         N_kx_synth={N_KX_SYNTH}, N_x_bnd={N_X_BND}")
         p2 = compute_field_slit(
@@ -255,12 +250,12 @@ if __name__ == "__main__":
         )
         results["case2"] = p2
         np.save("ref_case2.npy", p2)
-        print("完了  →  ref_case2.npy")
+        print("done  ->  ref_case2.npy")
 
     if results:
         _plot_fields(results, obs_xx, obs_yy, save_dir)
 
-    print("\n[ 生成ファイル一覧 ]")
+    print("\n[ Generated files ]")
     for label, p in results.items():
         print(f"  {label}: ref_{label}.npy  shape={p.shape}  "
               f"dtype={p.dtype}  max|p|={np.nanmax(np.abs(p)):.3e}")

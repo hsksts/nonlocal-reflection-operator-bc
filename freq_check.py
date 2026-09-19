@@ -1,17 +1,21 @@
 # -*- coding: utf-8 -*-
 """
-周波数追試ドライバ（尾本先生コメント対応の検証）
+Frequency-variation check for the BEM + Cr pipeline
 =================================================
-同一の物理スケール（L=4 m, T=0.2 m, a=0.5, Nb=120, M=200）のまま
-周波数だけを変えて、BEM＋Cr法パイプラインの誤差を確認する。
+Keeps the physical scale of the paper (L=4 m, T=0.2 m, a=0.5, Nb=120, M=200)
+and changes only the frequency, to see how the error of the proposed
+nonlocal BC behaves away from the baseline 1500 Hz.
 
-- 500 Hz  : 低域（余裕側）。T/λ≈0.29 → 全回折次数がエバネッセント
-            （C_r は実質スペキュラー的）。BEMは約17要素/λと高解像。
-- 3000 Hz : 高域（メッシュ限界側）。BEMは約3.4要素/λ。T/λ≈1.75 →
-            伝搬回折次数が増える（打ち切り次数はM=N=4に引き上げ）。
+- 500 Hz  : low-frequency side. T/lambda ~ 0.29, so all diffraction orders
+            are evanescent (C_r is essentially specular). BEM resolution
+            ~17 elements per wavelength.
+- 3000 Hz : high-frequency side (mesh limit, ~3.4 elements per wavelength).
+            T/lambda ~ 1.75, so more diffraction orders propagate; the
+            mode-matching truncation is raised to M=N=4.
 
-参照解は reference_solver_v2 と同一実装（鏡像法 / MM+角スペクトル合成）。
-使い方: python3 freq_check.py <freq_Hz> <M_order> <N_order>
+The reference solution uses the same implementation as reference_solver_v2
+(image source / mode matching + angular-spectrum synthesis).
+Run:  python3 freq_check.py <freq_Hz> <M_order> <N_order>
 """
 import sys
 import time
@@ -21,7 +25,7 @@ import sim_config as cfg
 
 
 def set_freq(f: float) -> None:
-    """sim_config の周波数関連定数を一括更新する。"""
+    """Update all frequency-dependent constants of sim_config at once."""
     cfg.FREQ  = f
     cfg.OMEGA = 2.0 * np.pi * f
     cfg.K     = cfg.OMEGA / cfg.C
@@ -34,7 +38,8 @@ def main() -> None:
     Nord  = int(sys.argv[3])
     set_freq(f)
 
-    # 周波数設定後に import（モジュール定数の再評価は不要な設計を確認済み）
+    # Import after the frequency is set (these modules read cfg.K/LAM at call
+    # time, so no re-evaluation of module constants is needed).
     import reference_solver_v2 as ref
     import cr_builder_v2 as crb
     import bem_solver_v2_single_fixed as bem
@@ -51,21 +56,21 @@ def main() -> None:
     XX, YY = np.meshgrid(cfg.OBS_X, cfg.OBS_Y)
     obs_pts = np.column_stack([XX.ravel(), YY.ravel()])
 
-    # --- 参照解 ---
+    # --- reference solutions ---
     t0 = time.perf_counter()
     p1_ref = ref.compute_field_rigid(XX, YY, 0.0, 0.0, k, cfg.Y_BC)
     p2_ref = ref.compute_field_slit(XX, YY, 0.0, 0.0, k, lam, cfg.Y_BC,
                                     T=T, a=a, M=Mord, N=Nord,
                                     N_kx_synth=500, N_x_bnd=801)
-    print(f"  参照解 完了 ({time.perf_counter()-t0:.1f} s)", flush=True)
+    print(f"  reference done ({time.perf_counter()-t0:.1f} s)", flush=True)
 
-    # --- Cr 行列 ---
+    # --- Cr matrices ---
     Cr1 = np.eye(M, dtype=complex)
     Cr2 = crb.build_Cr_case2(k, lam, M, T, a, Mord, Nord)
     n_offdiag = int((np.abs(Cr2 - np.diag(np.diag(Cr2))) > 1e-10).sum())
-    print(f"  Cr2: 非対角の非零成分 {n_offdiag} 個", flush=True)
+    print(f"  Cr2: {n_offdiag} nonzero off-diagonal entries", flush=True)
 
-    # --- BEM 実行（両ケース）---
+    # --- BEM run (both cases) ---
     x_l = -cfg.REFLECTOR_LENGTH / 2.0
     x_r =  cfg.REFLECTOR_LENGTH / 2.0
     elems  = bem._build_elements(x_l, x_r, cfg.Y_BC, Nb)

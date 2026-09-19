@@ -21,7 +21,6 @@ cache_angle/
 !docs/**/*.csv
 !docs/**/*.png
 !docs/**/*.svg
-!docs/**/*.log
 !data/
 !data/**
 

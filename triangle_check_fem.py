@@ -1,16 +1,21 @@
 # -*- coding: utf-8 -*-
 """
-triangle_check_fem.py — FEM 側の「検証の三角形」＋枝補正評価（論文非反映の検討用）
+triangle_check_fem.py — FEM "verification triangle" and ky-branch check
 ================================================================================
-BEM で確認した内容を FEM で再現する:
-  1) MM の ky 枝を decay (+iκ) に補正して参照解と Cr を構成
-  2) 提案法 FEM (角度チューニング Cr / 固定γ Cr) と ローカル FEM を実行
-  3) 各参照 (伝搬のみ C / エバ込み B, 固定γ版 C'/B') に対する誤差を距離帯別に集計
+Reproduces on the FEM side the consistency check done for the BEM
+(supplementary study, not part of the paper's figures):
+  1) patch the mode-matching ky branch to the decaying one (+i*kappa) and
+     build the references and Cr with it
+  2) run the proposed FEM (angle-tuned Cr / fixed-gamma Cr) and the local FEM
+  3) tabulate the error of each field against each reference
+     (propagating-only C / with evanescent orders B; fixed-gamma versions
+     C' / B'), split by distance band from the boundary and globally
 
-使い方（code/ に置いて実行。既存 ref_case*.npy / results/ は上書きしない）:
+Run from the code directory (existing ref_case*.npy / results/ are not
+overwritten):
     python3 triangle_check_fem.py
-所要時間の目安: FEM 3 ソルブ（提案×2 + ローカル×1）で 30〜60 分
-出力: fem_triangle_results.txt, fields/fem_tri_*.npy
+Runtime: three FEM solves (2 proposed + 1 local), roughly 30-60 min.
+Outputs: fem_triangle_results.txt, fields/fem_tri_*.npy
 """
 import os
 import sys
@@ -20,7 +25,8 @@ import numpy as np
 import sim_config as cfg
 import mode_matching_utils as mmu
 
-# ── 1) ky 枝を decay (+iκ) へ差し替え（各モジュールの import より前に行う）──
+# --- 1) replace the ky branch by the decaying one (+i*kappa); this must be
+#        done before the other modules are imported --------------------------
 def _ky_decay(kx_val, k):
     kx_r = np.real(kx_val)
     if k**2 > kx_r**2:
@@ -28,7 +34,7 @@ def _ky_decay(kx_val, k):
     return 1j * np.sqrt(kx_r**2 - k**2)
 mmu.ky_complex = _ky_decay
 
-import reference_solver_v2 as ref           # noqa: E402  (from-import が patched 版を拾う)
+import reference_solver_v2 as ref           # noqa: E402  (from-imports pick up the patched version)
 import cr_builder_v2 as crb                 # noqa: E402
 import fem_solver_v2_single_fixed as fem    # noqa: E402
 import fem_solver_local_v3 as floc          # noqa: E402
@@ -46,6 +52,7 @@ def log(s=""):
 
 XX, YY = np.meshgrid(cfg.OBS_X, cfg.OBS_Y)
 Y1 = cfg.OBS_Y - cfg.Y_BC
+# distance bands (m) above the boundary y = Y_BC
 bands = [(0.05, 0.15), (0.15, 0.30), (0.30, 0.60), (0.60, 1.50), (1.50, 3.45)]
 
 def band_err(p, r):
@@ -60,7 +67,7 @@ def row(name, p, r):
     e = band_err(p, r)
     log(f"{name:>34}" + "".join(f"{v*100:>11.2f}%" for v in e[:-1]) + f"{e[-1]*100:>9.2f}%")
 
-# ── 2) 参照解 4 種（decay 枝）────────────────────────────────────────────
+# --- 2) four reference solutions (decaying branch) --------------------------
 log(f"=== FEM triangle check  f={cfg.FREQ:.0f} Hz  (ky branch: decay) ===")
 t0 = time.perf_counter()
 Y_eff = YY - cfg.Y_BC
@@ -81,8 +88,8 @@ def make_ref(gamma2_of_theta, include_ev):
     return p_inc + synthesize(R_all, kxn_all, A_kx, kx_s, k,
                               XX[0, :], Y_eff[:, 0], include_ev, "decay")
 
-g_ang = lambda th: float(np.cos(np.radians(th)))   # 論文モデル（開口部 cosθ/Z0）
-g_fix = lambda th: 1.0                              # 固定γ（ローカルモデルと同一境界）
+g_ang = lambda th: float(np.cos(np.radians(th)))   # paper model (slit opening admittance cos(theta)/Z0)
+g_fix = lambda th: 1.0                              # fixed gamma (same boundary as the local model)
 refs = {"C  (angle, prop)": make_ref(g_ang, False),
         "B  (angle, evan)": make_ref(g_ang, True),
         "C' (fixed, prop)": make_ref(g_fix, False),
@@ -91,14 +98,14 @@ for nm, p in refs.items():
     np.save(f"fields/fem_tri_ref_{nm[:2].strip().replace(chr(39),'p')}.npy", p)
 log(f"references built ({time.perf_counter()-t0:.1f} s)")
 
-# 既存 compute_field_slit（patched 枝・伝搬のみ）との一致確認
+# consistency check against compute_field_slit (patched branch, propagating only)
 p_chk = ref.compute_field_slit(XX, YY, 0.0, 0.0, k, lam, cfg.Y_BC, T=T, a=a,
                                M=Mord, N=Nord, N_kx_synth=500, N_x_bnd=801)
 log(f"check: compute_field_slit(decay) vs C : "
     f"{np.linalg.norm(p_chk-refs['C  (angle, prop)'])/np.linalg.norm(p_chk):.2e}")
 
-# ── 3) Cr 行列（decay 枝）────────────────────────────────────────────────
-Cr_ang = crb.build_Cr_case2(k, lam, M, T, a, Mord, Nord)   # 角度チューニング
+# --- 3) Cr matrices (decaying branch) ---------------------------------------
+Cr_ang = crb.build_Cr_case2(k, lam, M, T, a, Mord, Nord)   # angle-tuned
 kx_g = 2*np.pi*np.linspace(-1/lam, 1/lam, M)
 Cr_fix = np.zeros((M, M), dtype=complex)
 for i, kx0 in enumerate(kx_g):
@@ -113,11 +120,11 @@ for i, kx0 in enumerate(kx_g):
 log(f"||Cr_angle||2={np.linalg.svd(Cr_ang,compute_uv=False)[0]:.3f}  "
     f"||Cr_fixed||2={np.linalg.svd(Cr_fix,compute_uv=False)[0]:.3f}")
 
-# ── 4) 提案法 FEM（2 種の Cr）──────────────────────────────────────────
+# --- 4) proposed FEM with the two Cr matrices -------------------------------
 t0 = time.perf_counter()
 sy = fem.setup_fem_system()
 log(f"FEM system assembled ({time.perf_counter()-t0:.1f} s)")
-fem._load_reference = lambda label, shape: None   # eps は自前で計算
+fem._load_reference = lambda label, shape: None   # eps is computed here instead
 fields = {}
 for label, Cr in [("prop_angle", Cr_ang), ("prop_fixed", Cr_fix)]:
     t0 = time.perf_counter()
@@ -130,7 +137,7 @@ for label, Cr in [("prop_angle", Cr_ang), ("prop_fixed", Cr_fix)]:
     np.save(f"fields/fem_tri_{label}.npy", res.p_obs)
     log(f"FEM proposed [{label}] done ({time.perf_counter()-t0:.1f} s)")
 
-# ── 5) ローカル FEM（γ=0/1 交互, Case2）────────────────────────────────
+# --- 5) local FEM (alternating gamma = 0/1, Case 2) -------------------------
 import meshio, pathlib
 t0 = time.perf_counter()
 mesh = meshio.read(cfg.MESH_PATH)
@@ -142,14 +149,14 @@ fields["local"] = res_l.p_obs
 np.save("fields/fem_tri_local.npy", res_l.p_obs)
 log(f"FEM local done ({time.perf_counter()-t0:.1f} s)")
 
-# ── 6) 集計 ──────────────────────────────────────────────────────────────
+# --- 6) summary table --------------------------------------------------------
 log(""); log(f"{'':>34}" + HDR)
-log("--- 論文モデル（角度チューニング境界）---")
+log("--- paper model (angle-tuned boundary) ---")
 row("proposed(angle) vs C (prop)", fields["prop_angle"], refs["C  (angle, prop)"])
 row("proposed(angle) vs B (evan)", fields["prop_angle"], refs["B  (angle, evan)"])
 row("local           vs C (prop)", fields["local"],      refs["C  (angle, prop)"])
 row("local           vs B (evan)", fields["local"],      refs["B  (angle, evan)"])
-log("--- 固定γ境界（三角形: MM / local FEM / proposed）---")
+log("--- fixed-gamma boundary (triangle: MM / local FEM / proposed) ---")
 row("proposed(fixed) vs C' (prop)", fields["prop_fixed"], refs["C' (fixed, prop)"])
 row("proposed(fixed) vs B' (evan)", fields["prop_fixed"], refs["B' (fixed, evan)"])
 row("proposed(fixed) vs local FEM", fields["prop_fixed"], fields["local"])

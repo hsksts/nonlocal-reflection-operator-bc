@@ -1,13 +1,18 @@
 """
 plot_utils.py
 =============
-BEM / FEM 共通の論文用描画ユーティリティ
+Publication-style plotting helpers shared by the BEM and FEM scripts.
 
-【設計方針】
-  - 1枚の図ごとに個別ファイルとして保存
-  - BEM・FEM・参照解で field_vmax を統一（参照解の 98 パーセンタイルを基準）
-  - 誤差図の diff_vmax は postprocess.py が全4組から統一値を算出して渡す
-  - タイトル・ラベルは論文を意識した英語表記
+Conventions
+  - each figure is saved as a separate file (PDF + EPS)
+  - field_vmax is shared by BEM, FEM and the reference solution
+    (98th percentile of the reference field)
+  - diff_vmax for the error maps is computed once by postprocess.py
+    over all solver/case pairs and passed in
+  - titles and labels are in English for the paper
+
+This module is imported by the solver and post-processing scripts; it is
+not meant to be run directly.
 """
 
 import os
@@ -18,7 +23,7 @@ import matplotlib.ticker as ticker
 import sim_config as cfg
 
 # =============================================================================
-# グローバルスタイル
+# Global style
 # =============================================================================
 plt.rcParams.update({
     "font.family"      : "serif",
@@ -47,7 +52,7 @@ SOLVER_DISPLAY = {
     "FEM_loc"          : "FEM (local impedance)",
     "BEM_loc_tuned"    : "BEM (local, angle-tuned)",
     "FEM_loc_tuned"    : "FEM (local, angle-tuned)",
-    "BEM_geom"         : "BEM (geometric)",            # 旧, 後方互換用
+    "BEM_geom"         : "BEM (geometric)",            # legacy key, kept for backward compatibility
     "BEM_geom_slotted" : "BEM (geom: slotted plate)",
     "BEM_geom_pillar"  : "BEM (geom: pillar array)",
     "Ref"              : "Reference (mode-matching)",
@@ -55,12 +60,12 @@ SOLVER_DISPLAY = {
 
 
 # =============================================================================
-# vmax ヘルパー
+# vmax helper
 # =============================================================================
 def get_unified_vmax(case_label: str, p_solver: np.ndarray) -> float:
     """
-    field_vmax を ref_*.npy の 98 パーセンタイルで統一する。
-    参照解がない場合はソルバー結果を使用。
+    Common field_vmax: 98th percentile of |ref_*.npy|.
+    Falls back to the solver result if no reference field exists.
     """
     fname = f"ref_{case_label}.npy"
     if pathlib.Path(fname).exists():
@@ -74,7 +79,7 @@ def get_unified_vmax(case_label: str, p_solver: np.ndarray) -> float:
 
 
 # =============================================================================
-# 軸共通設定
+# Common axes setup
 # =============================================================================
 def _setup_field_ax(ax, ext, title, cbar_label, data, cmap, vmin, vmax):
     im = ax.imshow(data, origin="lower", extent=ext,
@@ -95,12 +100,12 @@ def _setup_field_ax(ax, ext, title, cbar_label, data, cmap, vmin, vmax):
 
 
 # =============================================================================
-# 個別音場図
+# Single field figure
 # =============================================================================
 def save_field_figure(p_data, obs_xx, obs_yy,
                       case_label, solver, vmax, save_dir,
                       M_freq=None, eps_L2=None):
-    """|p| の音場図を 1 枚の PDF として保存する。"""
+    """Save a |p| field map as a single PDF."""
     ext      = [obs_xx[0], obs_xx[-1], obs_yy[0], obs_yy[-1]]
     case_str = CASE_DISPLAY.get(case_label, case_label)
 
@@ -111,7 +116,7 @@ def save_field_figure(p_data, obs_xx, obs_yy,
         eps_str = (f",  $\\varepsilon_{{L^2}} = {eps_L2:.3f}$"
                    if eps_L2 is not None else "")
         inner = f"{m_str}{eps_str}"
-        # M も eps も無いときは空かっこ "()" を付けない
+        # Omit the empty "()" when neither M nor eps is given
         paren = f"  ({inner})" if inner else ""
         title = (f"{SOLVER_DISPLAY.get(solver, solver)}"
                  f"{paren}\n{case_str}")
@@ -120,7 +125,7 @@ def save_field_figure(p_data, obs_xx, obs_yy,
     _setup_field_ax(ax, ext, title, "$|p|$",
                     np.abs(p_data), CMAP_FIELD, 0, vmax)
     plt.tight_layout(rect=[0, 0, 1, 0.90])
-    # ファイル名を LaTeX 規約に合わせる
+    # File names follow the LaTeX source conventions
     if solver == "Ref":
         fname = f"mode_matching_{case_label}.pdf"
     elif solver == "BEM":
@@ -148,18 +153,19 @@ def save_field_figure(p_data, obs_xx, obs_yy,
 
 
 # =============================================================================
-# 誤差図（diff_vmax を外部から受け取る）
+# Error figure (diff_vmax supplied by the caller)
 # =============================================================================
 def save_diff_figure(p_data, p_ref, obs_xx, obs_yy,
                      case_label, solver, diff_vmax, save_dir,
                      eps_L2=None):
     """
-    |p - p_ref| の誤差図を 1 枚の PDF として保存する。
+    Save an error map |p - p_ref| as a single PDF.
 
     Parameters
     ----------
     diff_vmax : float
-        カラーバー上限。postprocess.py が全4組から統一値を算出して渡す。
+        Colorbar upper limit; postprocess.py computes one common value
+        over all four solver/case pairs and passes it in.
     """
     ext      = [obs_xx[0], obs_xx[-1], obs_yy[0], obs_yy[-1]]
     case_str = CASE_DISPLAY.get(case_label, case_label)
@@ -175,14 +181,14 @@ def save_diff_figure(p_data, p_ref, obs_xx, obs_yy,
                     "$|p - p_{\\mathrm{ref}}|$",
                     diff, CMAP_DIFF, 0, diff_vmax)
     plt.tight_layout(rect=[0, 0, 1, 0.90])
-    # ファイル名を LaTeX 規約に合わせる
+    # File names follow the LaTeX source conventions
     fname = f"abs_diff_{case_label}_{solver.lower()}.pdf"
     _save(fig, save_dir, fname)
     plt.show()
 
 
 # =============================================================================
-# Cr 法 vs 局所インピーダンス法 の対比図 (v3 新規)
+# Cr method vs local-impedance method comparison figure
 # =============================================================================
 def save_pair_diff_figure(p_a, p_b, obs_xx, obs_yy,
                           case_label, label_a, label_b,
@@ -190,24 +196,26 @@ def save_pair_diff_figure(p_a, p_b, obs_xx, obs_yy,
                           eps_L2=None,
                           fname_stem=None):
     """
-    2つの数値解 p_a, p_b の絶対値差 |p_a - p_b| を 1 枚の PDF として保存する。
+    Save the magnitude difference |p_a - p_b| of two numerical solutions
+    as a single PDF.
 
-    用途: Cr 法（提案手法）と局所インピーダンス法（通常メッシュ）の比較。
-    両者の差が小さいことを示すことで「Cr 法は通常メッシュ法と遜色ない精度」
-    という主張を裏付ける。
+    Used to compare the Cr method (proposed) with the local-impedance
+    method (conventional mesh).  A small difference supports the claim that
+    the Cr method matches the accuracy of the conventional approach.
 
     Parameters
     ----------
     p_a, p_b : ndarray (Ny, Nx) complex
-        比較する2つの音場。
+        The two fields to compare.
     label_a, label_b : str
-        ラベル（タイトルとファイル名に使用）。SOLVER_DISPLAY のキーを想定。
+        Labels used in the title and file name (keys of SOLVER_DISPLAY).
     diff_vmax : float
-        カラーバー上限（全ペアで統一するため外部で算出して渡す）。
+        Colorbar upper limit (computed externally so all pairs share it).
     eps_L2 : float, optional
-        相対 L2 差 ‖p_a - p_b‖ / ‖p_a‖ または ‖p_b‖（外部で計算済みのものを渡す）。
+        Relative L2 difference ||p_a - p_b|| / ||p_a|| (or ||p_b||),
+        precomputed by the caller.
     fname_stem : str, optional
-        ファイル名のステム。省略時は "cr_vs_loc_{case}_{solver}.pdf" を自動生成。
+        File-name stem; default is "cr_vs_loc_{case}_{solver}.pdf".
     """
     ext      = [obs_xx[0], obs_xx[-1], obs_yy[0], obs_yy[-1]]
     case_str = CASE_DISPLAY.get(case_label, case_label)
@@ -227,7 +235,7 @@ def save_pair_diff_figure(p_a, p_b, obs_xx, obs_yy,
     plt.tight_layout(rect=[0, 0, 1, 0.90])
 
     if fname_stem is None:
-        # 例: "BEM" + "BEM_loc" → "cr_vs_loc_case1_bem.pdf"
+        # e.g. "BEM" + "BEM_loc" -> "cr_vs_loc_case1_bem.pdf"
         base = label_a.replace("_loc", "").lower()
         fname = f"cr_vs_loc_{case_label}_{base}.pdf"
     else:
@@ -243,11 +251,11 @@ def save_combined_sweep_figure(bem_sweep: dict, fem_sweep: dict,
                                 Nb_bem: int = None,
                                 Nb_fem: int = None) -> None:
     """
-    BEM と FEM の M スイープ収束結果を 1 枚の図に重ねて保存する（論文品質）。
+    Overlay the BEM and FEM M-sweep convergence curves in one figure.
     """
-    # ── スタイル定義 ──────────────────────────────────────────────────────
-    # BEM: 青系・中実マーカー / FEM: 赤系・中抜きマーカー
-    # Case 1: 実線・丸  /  Case 2: 破線・四角
+    # Styles
+    # BEM: blue, filled markers / FEM: red, open markers
+    # Case 1: solid line / Case 2: dashed line
     styles = {
         ("BEM", "case1"): dict(
             color="#2166ac", marker="o", linestyle="-",
@@ -271,8 +279,7 @@ def save_combined_sweep_figure(bem_sweep: dict, fem_sweep: dict,
             label="FEM, Case 2 (periodic slit)"),
     }
 
-    # ── 描画 ──────────────────────────────────────────────────────────────
-    # 凡例を右外に出すため右マージンを広く取る
+    # Plot
     fig, ax = plt.subplots(figsize=(5.5, 4.0))
 
     plotted = False
@@ -296,8 +303,7 @@ def save_combined_sweep_figure(bem_sweep: dict, fem_sweep: dict,
         plt.close(fig)
         return
 
-    # ── 軸・凡例・タイトル ────────────────────────────────────────────────
-    # タイトル: Nb 情報をサブタイトル的に括弧書きで
+    # Axes, legend, title
     ax.set_title(
         "Convergence with respect to $M$",
         pad=10, fontsize=12)
@@ -305,15 +311,15 @@ def save_combined_sweep_figure(bem_sweep: dict, fem_sweep: dict,
     ax.set_xlabel("Number of wavenumber bins $M$", labelpad=7)
     ax.set_ylabel("Relative $L^2$ error  $\\varepsilon_{{L^2}}$", labelpad=7)
 
-    # y 軸: major（10^n）+ minor（2〜9×10^n）tick を表示して値が読みやすくする
+    # y axis: major ticks at 1x, 2x, 5x per decade (labelled), minor ticks
+    # at 3,4,6,...,9 (unlabelled) so values can be read off easily.
     import matplotlib.ticker as mticker
-    # major tick: 1×, 2×, 5× per decade にラベルを確実に表示
-    # カスタムフォーマッターで間引きを回避
+    # A custom formatter prevents matplotlib from thinning the labels.
     ax.yaxis.set_major_locator(
         mticker.LogLocator(base=10, subs=[1, 2, 5], numticks=100))
 
     def _log_label(val, _):
-        """1×, 2×, 5× の位置のみラベルを返す。"""
+        """Return a label only at the 1x, 2x and 5x positions."""
         import math
         if val <= 0:
             return ""
@@ -336,7 +342,7 @@ def save_combined_sweep_figure(bem_sweep: dict, fem_sweep: dict,
     ax.grid(True, which="major", linestyle="--", linewidth=0.6,
             color="gray", alpha=0.45)
 
-    # 凡例を Axes の上外側に配置（データ線と重ならない）
+    # Legend above the axes so it does not overlap the curves
     leg = ax.legend(
         loc="lower center",
         bbox_to_anchor=(0.5, 1.02),
@@ -351,20 +357,20 @@ def save_combined_sweep_figure(bem_sweep: dict, fem_sweep: dict,
         borderaxespad=0.0,
     )
 
-    # スパインをシンプルに（上・右を消す）
+    # Hide the top and right spines
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
 
-    # 凡例が Axes 上方にはみ出すため上余白を確保
+    # Leave room at the top for the legend
     plt.tight_layout(rect=[0, 0, 1, 0.88])
     _save_with_bbox(fig, save_dir, "convergence_sweep.pdf")
     plt.show()
 
 
-# ソルバー単体用（単独実行時に各自保存したい場合）
+# Single-solver version (used when a solver script is run on its own)
 def save_sweep_figure(sweep_data: dict, solver: str, save_dir: str,
                       N_fixed: int = None) -> None:
-    """単一ソルバーのスイープ収束グラフを保存する（単独実行用）。"""
+    """Save the M-sweep convergence plot of a single solver."""
     fig, ax = plt.subplots(figsize=(5.0, 3.8))
     styles = {
         "case1": dict(marker="o", linestyle="-",  color="#1f77b4",
@@ -394,16 +400,16 @@ def save_sweep_figure(sweep_data: dict, solver: str, save_dir: str,
 
 
 # =============================================================================
-# ユーティリティ
+# Utilities
 # =============================================================================
 def _save(fig, save_dir: str, fname: str) -> None:
-    """PDF を保存する。fname が .pdf の場合は EPS も並行して保存する。"""
+    """Save the figure as PDF; if fname ends with .pdf an EPS copy is also written."""
     if cfg.SAVE_FIGURES:
         os.makedirs(save_dir, exist_ok=True)
         fpath = os.path.join(save_dir, fname)
         fig.savefig(fpath)
         print(f"  [fig] saved → {fpath}")
-        # EPS も保存（LaTeX 直接挿入用）
+        # EPS copy for direct inclusion in LaTeX
         if fname.endswith(".pdf"):
             eps_path = fpath.replace(".pdf", ".eps")
             fig.savefig(eps_path, format="eps")
@@ -411,7 +417,7 @@ def _save(fig, save_dir: str, fname: str) -> None:
 
 
 def _save_with_bbox(fig, save_dir: str, fname: str) -> None:
-    """凡例が図外にある場合も切れないよう bbox_inches='tight' で保存する。PDF と EPS の両方を保存。"""
+    """Save with bbox_inches='tight' so a legend outside the axes is not clipped. Writes PDF and EPS."""
     if cfg.SAVE_FIGURES:
         os.makedirs(save_dir, exist_ok=True)
         fpath = os.path.join(save_dir, fname)

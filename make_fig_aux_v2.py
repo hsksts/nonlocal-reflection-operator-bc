@@ -2,42 +2,31 @@
 """
 make_fig_aux_v2.py
 ==================
-Fig.3 / Fig.4 / Fig.7 / Fig.8 を新表記・STIX 書体で再生成する。
-(Fig.5/6 の合成図 make_fig_composite_5x2.py と同じ設計思想:
- 固定キャンバス・絶対フォント・保存前はみ出しチェック)
+Auxiliary figures of the paper: |Cr| matrices, the diagonal of Cr, the
+M-convergence sweep and the singular-value spectrum of F_Gamma.
+Same design as the composite field figures (make_fig_composite_5x2_rev5.py):
+fixed canvas equal to the LaTeX display size, absolute font size, STIX
+fonts, savefig.bbox="standard" and an overflow check before saving.
+Panel sub-labels (a), (b), ... are added on the LaTeX side, not here.
 
-【修正内容 (旧図からの変更点)】
-  1. 軸ラベルの表記更新:  k_x → k'_Γ / k_Γ,  F_t → F_Γ
-  2. 画像内タイトルを全廃 (Fig.3 の "(a)/(b)" 焼き込みは LaTeX 側
-     \\fig マクロのサブラベルと二重表記になっていたため)
-  3. 書体を STIX (Times 系セリフ + 数式一体) に統一、絶対フォント 8 pt
-     (キャンバス寸法 = LaTeX 表示寸法なので縮小されない)
-  4. savefig.bbox="standard" 強制 (plot_utils 等の "tight" 汚染対策)
-  5. 保存前に tightbbox ではみ出しを自動チェック
+Canvas sizes [in]:
+  |Cr| panels          : 2.26 x 2.12  (three panels side by side)
+  column-width figures : 3.23 x 2.45  (0.95 * columnwidth)
 
-【キャンバス寸法 (LaTeX スロットと整合)】
-  Fig.3 パネル : 2.45 × 2.30 in  (\\fig{...}{0.35\\linewidth}, figure* 内)
-  Fig.4/7/8    : 3.23 × 2.45 in  (\\includegraphics[width=0.95\\columnwidth])
+Inputs (cfg.OUTPUT_DIR):
+  Cr_case1_M035.npy / Cr_case2_M035.npy   |Cr| matrices (M=35)
+  Cr_case1_M200.npy / Cr_case2_M200.npy   Cr diagonal (M=200, smooth curve)
+  bem_sweep_fixed.csv, fem_sweep_fixed.csv  convergence sweep
+  (singular values of F_Gamma are generated internally: M=80, Nb=120/801)
+  Missing inputs are skipped with a warning.
 
-【出力】(results/) — v5-0 の tex が期待するファイル名そのまま
-  Cr_case1.eps / Cr_scatter_mode_expansion.eps      (Fig.3 a/b)
-  Cr_diagonal.eps                                    (Fig.4)
-  convergence_sweep.eps                              (Fig.7)
-  singular_values_F.eps                              (Fig.8)
-  (各 .pdf も同時出力)
+Outputs (cfg.OUTPUT_DIR, .eps and .pdf):
+  Cr_case1, Cr_scatter_mode_expansion, Cr_diagonal,
+  convergence_sweep, singular_values_F
 
-【入力】
-  Fig.3 : Cr_case1_M035.npy / Cr_case2_M035.npy   (M=35, キャプション記載値)
-  Fig.4 : Cr_case1_M200.npy / Cr_case2_M200.npy   (M=200, 滑らかな対角線)
-  Fig.7 : results/bem_sweep_fixed.csv, results/fem_sweep_fixed.csv
-  Fig.8 : 入力不要 (F_Γ を内部生成: M=80, Nb=120/801)
-  無いファイルはスキップして警告表示。--demo で合成データ動作確認可。
-
-【使い方】
-  python make_fig_aux_v2.py            # 本番
-  python make_fig_aux_v2.py --demo     # 合成データでレイアウト確認
-  cp results/{Cr_case1,Cr_scatter_mode_expansion,Cr_diagonal,convergence_sweep,singular_values_F}.eps paper_figs/
-  pdflatex manuscript_hoshika_v5-0  (×2 回)
+Run:
+  python make_fig_aux_v2.py            # production
+  python make_fig_aux_v2.py --demo     # synthetic data, layout check only
 """
 
 import os
@@ -51,7 +40,8 @@ import matplotlib.pyplot as plt
 from matplotlib import ticker
 
 # =============================================================================
-# 共通設定 (合成図と同じ: STIX・絶対フォント・rcParams 汚染対策)
+# Common settings (STIX fonts, absolute font size, guard against rcParams
+# changes made by other modules)
 # =============================================================================
 FS = 8
 _RC = {
@@ -67,9 +57,9 @@ _RC = {
 }
 plt.rcParams.update(_RC)
 
-# ── キャンバス寸法 [in] (= LaTeX 表示寸法) ──
-FIG3_W, FIG3_H = 2.26, 2.12      # 0.32*linewidth ≈ 2.26 in (3パネル横並び)
-COL_W,  COL_H  = 3.23, 2.45      # 0.95*columnwidth ≈ 3.23 in
+# Canvas sizes [in] (= LaTeX display size)
+FIG3_W, FIG3_H = 2.26, 2.12      # 0.32*linewidth ~ 2.26 in (three panels in a row)
+COL_W,  COL_H  = 3.23, 2.45      # 0.95*columnwidth ~ 3.23 in
 
 SAVE_FMT = ("eps", "pdf")
 DEMO = "--demo" in sys.argv
@@ -88,11 +78,11 @@ else:
     OUT_DIR    = "results_demo"
     def cr_path(label, m): return f"__demo_no_file_{label}_{m}"
 
-SBP = 2*L_REFL/LAM      # space–bandwidth product 2L/λ ≈ 35
+SBP = 2*L_REFL/LAM      # space-bandwidth product 2L/lambda ~ 35
 
 
 # =============================================================================
-# 保存 + はみ出しチェック
+# Save with overflow check
 # =============================================================================
 def save_and_check(fig, stem):
     plt.rcParams.update(_RC)
@@ -101,28 +91,29 @@ def save_and_check(fig, stem):
     w, h = fig.get_size_inches()
     ov = [max(0.0, -tb.x0), max(0.0, -tb.y0),
           max(0.0, tb.x1 - w), max(0.0, tb.y1 - h)]
-    flag = "  [警告] はみ出し L/B/R/T = " + str(['%.3f' % v for v in ov]) \
-           if max(ov) > 0.005 else "  はみ出しOK"
+    flag = "  [warning] content outside canvas L/B/R/T = " + str(['%.3f' % v for v in ov]) \
+           if max(ov) > 0.005 else "  canvas OK"
     os.makedirs(OUT_DIR, exist_ok=True)
     for fmt in SAVE_FMT:
         fig.savefig(os.path.join(OUT_DIR, f"{stem}.{fmt}"))
     plt.close(fig)
-    print(f"  {stem}: 保存{flag}")
+    print(f"  {stem}: saved{flag}")
 
 
 # =============================================================================
-# Fig.3: |Cr| 行列 (2 パネル個別 EPS, タイトル・(a)(b) 焼き込みなし)
+# |Cr| matrix (one EPS per case, no title or sub-label inside the image)
 # =============================================================================
 def make_fig3(Cr, stem):
     plt.rcParams.update(_RC)
     M  = Cr.shape[0]
     kg = 2*np.pi*np.linspace(-1/LAM, 1/LAM, M)
-    ext = [kg[0], kg[-1], kg[-1], kg[0]]           # origin="upper" (旧図と同一)
+    ext = [kg[0], kg[-1], kg[-1], kg[0]]           # origin="upper"
 
     fig = plt.figure(figsize=(FIG3_W, FIG3_H))
     ax  = fig.add_axes([0.20, 0.19, 0.555, 0.76])
     im  = ax.imshow(np.abs(Cr), extent=ext, aspect="equal", cmap="Reds",
                     vmin=0, vmax=1.0, origin="upper", interpolation="nearest")
+    # dashed lines at |k_Gamma| = k mark the propagating / evanescent boundary
     for kv in (K_ACOUSTIC, -K_ACOUSTIC):
         ax.axhline(kv, color="0.55", lw=0.6, ls="--")
         ax.axvline(kv, color="0.55", lw=0.6, ls="--")
@@ -139,10 +130,10 @@ def make_fig3(Cr, stem):
 
 
 # =============================================================================
-# Fig.4: 対角成分 |Cr(kΓ,kΓ)|
+# Diagonal |Cr(k_Gamma, k_Gamma)| for both cases
 # =============================================================================
 def make_fig4(Cr_dict):
-    """旧 Fig.4 → 統合後は Fig.3(c)。キャンバスを (a)(b) と同一に。"""
+    """Diagonal of Cr; same canvas as the |Cr| matrix panels."""
     plt.rcParams.update(_RC)
     fig = plt.figure(figsize=(FIG3_W, FIG3_H))
     ax  = fig.add_axes([0.175, 0.185, 0.79, 0.775])
@@ -171,10 +162,10 @@ def make_fig4(Cr_dict):
 
 
 # =============================================================================
-# Fig.7: M 収束スイープ (bem/fem_sweep_fixed.csv から)
+# M-convergence sweep (from bem/fem_sweep_fixed.csv)
 # =============================================================================
 def _read_sweep_csv(path):
-    """CSV → {列名: np.array}。eps 空欄は NaN。"""
+    """CSV -> {column name: np.array}; empty eps cells become NaN."""
     if not os.path.exists(path):
         return None
     with open(path) as f:
@@ -207,7 +198,7 @@ def make_fig7(bem_csv, fem_csv):
         ok = ~np.isnan(e)
         ax.plot(m[ok], e[ok], lw=1.0, ms=3.5, label=lab, **st)
 
-    ax.axvline(SBP, color="k", lw=1.0, ls="--")   # Fig.8 と同一スタイル
+    ax.axvline(SBP, color="k", lw=1.0, ls="--")   # same style as the singular-value figure
     ax.text(SBP*1.05, ax.get_ylim()[1]*0.92 if ax.get_ylim()[1] > 0 else 40,
             rf"$2L/\lambda\approx{SBP:.0f}$", fontsize=FS-1, color="k")
     ax.set_xlabel(r"Number of spectral bins $M$", labelpad=2)
@@ -220,7 +211,7 @@ def make_fig7(bem_csv, fem_csv):
 
 
 # =============================================================================
-# Fig.8: F_Γ の特異値スペクトル (内部生成, 入力不要)
+# Singular-value spectrum of F_Gamma (generated internally, no input needed)
 # =============================================================================
 def make_fig8(M=80, Nb_list=(120, 801)):
     plt.rcParams.update(_RC)
@@ -233,19 +224,20 @@ def make_fig8(M=80, Nb_list=(120, 801)):
               801: dict(color="#d62728", ls="--", marker="^", ms=2.5,
                         label=r"FEM ($N_{\mathrm{b}}=801$)")}
     for Nb in Nb_list:
-        x = np.linspace(-L_REFL/2, L_REFL/2, Nb)      # 一様離散 (√w は定数倍で無影響)
+        x = np.linspace(-L_REFL/2, L_REFL/2, Nb)      # uniform sampling (sqrt(w) is a constant factor, no effect on the normalized spectrum)
         F = np.exp(-1j*np.outer(kg, x))
         s = np.linalg.svd(F, compute_uv=False)
         ax.semilogy(np.arange(1, M+1), s/s[0], lw=0.9, **styles[Nb])
 
     ax.axvline(SBP, color="k", lw=1.0, ls="--")
-    # EPS は透過非対応 (alpha は不透明にフォールバック) のため、
-    # 明示的な淡灰 + zorder=0 で背面に敷く
+    # EPS does not support transparency (alpha falls back to opaque), so the
+    # region is shaded with an explicit light grey at zorder=0 behind the data.
     ax.axvspan(SBP, M, facecolor="0.92", edgecolor="none", zorder=0)
     ax.annotate(rf"$2L/\lambda\approx{SBP:.0f}$",
                 xy=(SBP, 1e-7), xytext=(SBP*0.45, 1e-9),
                 fontsize=FS-1, arrowprops=dict(arrowstyle="->", lw=0.6))
-    # カーブは i≈62 で床 (1e-15) に達するので、その右側・中段に置く
+    # The curves reach the floor (1e-15) near i ~ 62, so the label is placed
+    # to the right of that, at mid height.
     txt_region = ax.text(0.87, 0.55, "rank-deficient\nregion",
                          transform=ax.transAxes, fontsize=FS-1.5,
                          color="0.35", style="italic", ha="center", zorder=1)
@@ -258,7 +250,7 @@ def make_fig8(M=80, Nb_list=(120, 801)):
     ax.legend(framealpha=0.9, loc="upper right")
     ax.grid(True, ls=":", color="0.85")
 
-    # --- 注記テキストとデータ曲線の重なり自動チェック ---
+    # --- automatic check: annotation text vs. data curves overlap ---
     fig.canvas.draw()
     ren = fig.canvas.get_renderer()
     bb = txt_region.get_window_extent(ren)
@@ -268,22 +260,22 @@ def make_fig8(M=80, Nb_list=(120, 801)):
         n_overlap += int(np.sum((xy[:, 0] > bb.x0) & (xy[:, 0] < bb.x1) &
                                 (xy[:, 1] > bb.y0) & (xy[:, 1] < bb.y1)))
     if n_overlap:
-        print(f"  [警告] 'rank-deficient region' がデータ曲線と {n_overlap} 点重なり"
-              " → 位置を調整してください")
+        print(f"  [warning] 'rank-deficient region' label overlaps data curves at {n_overlap} points"
+              " -> adjust its position")
     else:
-        print("  注記とカーブの重なり: なし")
+        print("  annotation / curve overlap: none")
     save_and_check(fig, "singular_values_F")
 
 
 # =============================================================================
-# デモ用合成データ
+# Synthetic data for --demo
 # =============================================================================
 def _demo_Cr(M, scatter=False):
     Cr = np.eye(M, dtype=complex)
     if scatter:
         kg = 2*np.pi*np.linspace(-1/LAM, 1/LAM, M)
         dk = kg[1]-kg[0]
-        shift = int(round(2*np.pi/0.20/dk))          # 2π/T 相当のバンド
+        shift = int(round(2*np.pi/0.20/dk))          # side bands at +-2*pi/T
         np.fill_diagonal(Cr, 0.45+0.1*np.cos(kg/K_ACOUSTIC*2))
         for s in (+shift, -shift):
             idx = np.arange(max(0, -s), min(M, M-s))
@@ -304,12 +296,12 @@ def _demo_csv():
 
 
 # =============================================================================
-# メイン
+# Main
 # =============================================================================
 def main():
-    print(f"[make_fig_aux_v2] 出力先: {OUT_DIR}/  (demo={DEMO})")
+    print(f"[make_fig_aux_v2] output dir: {OUT_DIR}/  (demo={DEMO})")
 
-    # ── Fig.3 (M=35) ──
+    # |Cr| matrices (M=35)
     for label, stem, scatter in [("case1", "Cr_case1", False),
                                  ("case2", "Cr_scatter_mode_expansion", True)]:
         p = cr_path(label, 35)
@@ -318,9 +310,9 @@ def main():
         elif DEMO:
             make_fig3(_demo_Cr(35, scatter), stem)
         else:
-            print(f"  [skip] {p} なし (cr_builder で M=35 を生成してください)")
+            print(f"  [skip] {p} missing (generate M=35 with cr_builder)")
 
-    # ── Fig.4 (M=200) ──
+    # Cr diagonal (M=200)
     Cr_dict = {}
     for label, scatter in [("case1", False), ("case2", True)]:
         p = cr_path(label, 200)
@@ -331,9 +323,9 @@ def main():
     if Cr_dict:
         make_fig4(Cr_dict)
     else:
-        print("  [skip] Cr_diagonal (M=200 の Cr なし)")
+        print("  [skip] Cr_diagonal (no Cr with M=200)")
 
-    # ── Fig.7 ──
+    # Convergence sweep
     if DEMO:
         bem_csv, fem_csv = _demo_csv()
     else:
@@ -342,12 +334,12 @@ def main():
     if bem_csv is not None or fem_csv is not None:
         make_fig7(bem_csv, fem_csv)
     else:
-        print("  [skip] convergence_sweep (sweep CSV なし)")
+        print("  [skip] convergence_sweep (no sweep CSV)")
 
-    # ── Fig.8 (入力不要) ──
+    # Singular values of F_Gamma (no input needed)
     make_fig8()
 
-    print("[完了] eps を paper_figs/ にコピーして v5-0 を 2 回コンパイル")
+    print("[done]")
 
 
 if __name__ == "__main__":

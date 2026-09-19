@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
-"""BEM周波数追試の音場保存版: fields/ に p_obs, p_ref を保存する。"""
+"""BEM frequency-variation check, field-saving variant: same computation as
+freq_check.py, but stores p_obs and p_ref for both cases in fields/.
+Run:  python3 freq_check_fields.py <freq_Hz> <M_order> <N_order>"""
 import sys, time
 import numpy as np
 import sim_config as cfg

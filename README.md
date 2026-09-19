@@ -11,9 +11,6 @@ wavenumber-domain reflection operator **C**r, its transformation into a nonlocal
 admittance boundary operator **B**Γ, the embedding of **B**Γ into 2D BEM and FEM solvers,
 and the benchmark comparisons against semi-analytical mode-matching references.
 
-*Note: source-code comments are partly in Japanese (working language of the authors).
-The numerical content is fully documented in the paper.*
-
 ## Method overview
 
 ```
