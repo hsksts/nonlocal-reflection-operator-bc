@@ -1,0 +1,8 @@
+date: 2026-12-07 10:09
+platform: Windows-10-10.0.26200-SP0
+processor: Intel64 Family 6 Model 85 Stepping 4, GenuineIntel
+logical CPUs: 12
+python: 3.9.13
+numpy: 1.26.4
+scipy: 1.13.1
+physical memory: 34.1 GB

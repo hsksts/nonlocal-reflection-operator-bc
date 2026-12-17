@@ -1,0 +1,10 @@
+quantity,percent_of_total_field_norm
+field from incidence outside the reflector (|x| > 2 m): all orders,13.00
+field from incidence outside the reflector (|x| > 2 m): specular orders,1.45
+field from incidence outside the reflector (|x| > 2 m): diffracted orders,12.92
+reflected field of the infinite surface: specular orders,22.77
+reflected field of the infinite surface: diffracted orders,16.22
+wide-window synthesis W = 16 m vs infinite reference,1.026
+wide-window synthesis W = 32 m vs infinite reference,0.688
+wide-window synthesis W = 64 m vs infinite reference,0.876
+max reflected/incident power over angles (ratio not percent),0.3286

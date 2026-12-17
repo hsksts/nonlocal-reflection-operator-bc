@@ -1,0 +1,167 @@
+table,L_m,model,operator_order,reference,reference_order,region,error_percent
+reference convergence,,,,with evanescent,1,whole,1.272
+reference convergence,,,,with evanescent,1,within 0.3 lambda,3.153
+reference convergence,,,,with evanescent,1,beyond 1 lambda,1.209
+reference convergence,,,,with evanescent,2,whole,0.563
+reference convergence,,,,with evanescent,2,within 0.3 lambda,1.027
+reference convergence,,,,with evanescent,2,beyond 1 lambda,0.549
+reference convergence,,,,with evanescent,3,whole,0.176
+reference convergence,,,,with evanescent,3,within 0.3 lambda,0.362
+reference convergence,,,,with evanescent,3,beyond 1 lambda,0.170
+reference convergence,,,,with evanescent,4,whole,0.151
+reference convergence,,,,with evanescent,4,within 0.3 lambda,0.275
+reference convergence,,,,with evanescent,4,beyond 1 lambda,0.147
+reference convergence,,,,with evanescent,5,whole,0.069
+reference convergence,,,,with evanescent,5,within 0.3 lambda,0.137
+reference convergence,,,,with evanescent,5,beyond 1 lambda,0.067
+reference convergence,,,,with evanescent,6,whole,0.063
+reference convergence,,,,with evanescent,6,within 0.3 lambda,0.116
+reference convergence,,,,with evanescent,6,beyond 1 lambda,0.062
+reference convergence,,,,with evanescent,7,whole,0.034
+reference convergence,,,,with evanescent,7,within 0.3 lambda,0.066
+reference convergence,,,,with evanescent,7,beyond 1 lambda,0.033
+reference convergence,,,,with evanescent,8,whole,0.031
+reference convergence,,,,with evanescent,8,within 0.3 lambda,0.058
+reference convergence,,,,with evanescent,8,beyond 1 lambda,0.031
+reference convergence,,,,with evanescent,10,whole,0.016
+reference convergence,,,,with evanescent,10,within 0.3 lambda,0.030
+reference convergence,,,,with evanescent,10,beyond 1 lambda,0.016
+reference convergence,,,,with evanescent,12,whole,0.008
+reference convergence,,,,with evanescent,12,within 0.3 lambda,0.015
+reference convergence,,,,with evanescent,12,beyond 1 lambda,0.008
+reference convergence,,,,propagating only,1,whole,2.906
+reference convergence,,,,propagating only,1,within 0.3 lambda,21.650
+reference convergence,,,,propagating only,1,beyond 1 lambda,1.859
+reference convergence,,,,propagating only,2,whole,2.635
+reference convergence,,,,propagating only,2,within 0.3 lambda,21.371
+reference convergence,,,,propagating only,2,beyond 1 lambda,1.484
+reference convergence,,,,propagating only,3,whole,2.578
+reference convergence,,,,propagating only,3,within 0.3 lambda,21.342
+reference convergence,,,,propagating only,3,beyond 1 lambda,1.388
+reference convergence,,,,propagating only,8,whole,2.567
+reference convergence,,,,propagating only,8,within 0.3 lambda,21.326
+reference convergence,,,,propagating only,8,beyond 1 lambda,1.374
+operator order,4,local,0,with evanescent,16,whole,6.807
+operator order,4,prop,1,with evanescent,16,whole,6.931
+operator order,4,3k,1,with evanescent,16,whole,6.986
+operator order,4,prop,2,with evanescent,16,whole,6.848
+operator order,4,3k,2,with evanescent,16,whole,6.826
+operator order,4,prop,3,with evanescent,16,whole,6.817
+operator order,4,3k,3,with evanescent,16,whole,6.782
+operator order,4,prop,4,with evanescent,16,whole,6.817
+operator order,4,3k,4,with evanescent,16,whole,6.751
+operator order,4,prop,5,with evanescent,16,whole,6.814
+operator order,4,3k,5,with evanescent,16,whole,6.742
+operator order,4,prop,6,with evanescent,16,whole,6.814
+operator order,4,3k,6,with evanescent,16,whole,6.739
+operator order,4,prop,7,with evanescent,16,whole,6.813
+operator order,4,3k,7,with evanescent,16,whole,6.737
+operator order,4,prop,8,with evanescent,16,whole,6.813
+operator order,4,3k,8,with evanescent,16,whole,6.736
+operator order,16,local,0,with evanescent,16,whole,4.695
+operator order,16,prop,1,with evanescent,16,whole,3.098
+operator order,16,3k,1,with evanescent,16,whole,1.635
+operator order,16,prop,2,with evanescent,16,whole,2.670
+operator order,16,3k,2,with evanescent,16,whole,1.112
+operator order,16,prop,3,with evanescent,16,whole,2.594
+operator order,16,3k,3,with evanescent,16,whole,0.881
+operator order,16,prop,4,with evanescent,16,whole,2.579
+operator order,16,3k,4,with evanescent,16,whole,0.852
+operator order,16,prop,5,with evanescent,16,whole,2.570
+operator order,16,3k,5,with evanescent,16,whole,0.833
+operator order,16,prop,6,with evanescent,16,whole,2.567
+operator order,16,3k,6,with evanescent,16,whole,0.829
+operator order,16,prop,7,with evanescent,16,whole,2.564
+operator order,16,3k,7,with evanescent,16,whole,0.825
+operator order,16,prop,8,with evanescent,16,whole,2.563
+operator order,16,3k,8,with evanescent,16,whole,0.823
+reference order,4,local,0,with evanescent,1,whole,7.170
+reference order,4,local,0,with evanescent,2,whole,6.930
+reference order,4,local,0,with evanescent,3,whole,6.845
+reference order,4,local,0,with evanescent,4,whole,6.836
+reference order,4,local,0,with evanescent,5,whole,6.822
+reference order,4,local,0,with evanescent,6,whole,6.819
+reference order,4,local,0,with evanescent,7,whole,6.814
+reference order,4,local,0,with evanescent,8,whole,6.813
+reference order,4,local,0,with evanescent,10,whole,6.810
+reference order,4,local,0,with evanescent,12,whole,6.809
+reference order,4,local,0,with evanescent,16,whole,6.807
+reference order,4,local,0,propagating only,1,whole,7.662
+reference order,4,local,0,propagating only,2,whole,7.424
+reference order,4,local,0,propagating only,3,whole,7.344
+reference order,4,local,0,propagating only,8,whole,7.313
+reference order,4,prop,2,with evanescent,1,whole,6.771
+reference order,4,prop,2,with evanescent,2,whole,6.787
+reference order,4,prop,2,with evanescent,3,whole,6.827
+reference order,4,prop,2,with evanescent,4,whole,6.830
+reference order,4,prop,2,with evanescent,5,whole,6.839
+reference order,4,prop,2,with evanescent,6,whole,6.840
+reference order,4,prop,2,with evanescent,7,whole,6.844
+reference order,4,prop,2,with evanescent,8,whole,6.844
+reference order,4,prop,2,with evanescent,10,whole,6.846
+reference order,4,prop,2,with evanescent,12,whole,6.847
+reference order,4,prop,2,with evanescent,16,whole,6.848
+reference order,4,prop,2,propagating only,1,whole,6.545
+reference order,4,prop,2,propagating only,2,whole,6.568
+reference order,4,prop,2,propagating only,3,whole,6.607
+reference order,4,prop,2,propagating only,8,whole,6.624
+reference order,4,3k,8,with evanescent,1,whole,6.523
+reference order,4,3k,8,with evanescent,2,whole,6.696
+reference order,4,3k,8,with evanescent,3,whole,6.709
+reference order,4,3k,8,with evanescent,4,whole,6.721
+reference order,4,3k,8,with evanescent,5,whole,6.726
+reference order,4,3k,8,with evanescent,6,whole,6.729
+reference order,4,3k,8,with evanescent,7,whole,6.731
+reference order,4,3k,8,with evanescent,8,whole,6.732
+reference order,4,3k,8,with evanescent,10,whole,6.734
+reference order,4,3k,8,with evanescent,12,whole,6.735
+reference order,4,3k,8,with evanescent,16,whole,6.736
+reference order,4,3k,8,propagating only,1,whole,6.994
+reference order,4,3k,8,propagating only,2,whole,7.143
+reference order,4,3k,8,propagating only,3,whole,7.153
+reference order,4,3k,8,propagating only,8,whole,7.174
+reference order,16,local,0,with evanescent,1,whole,5.394
+reference order,16,local,0,with evanescent,2,whole,4.922
+reference order,16,local,0,with evanescent,3,whole,4.764
+reference order,16,local,0,with evanescent,4,whole,4.748
+reference order,16,local,0,with evanescent,5,whole,4.721
+reference order,16,local,0,with evanescent,6,whole,4.717
+reference order,16,local,0,with evanescent,7,whole,4.707
+reference order,16,local,0,with evanescent,8,whole,4.706
+reference order,16,local,0,with evanescent,10,whole,4.700
+reference order,16,local,0,with evanescent,12,whole,4.698
+reference order,16,local,0,with evanescent,16,whole,4.695
+reference order,16,local,0,propagating only,1,whole,6.030
+reference order,16,local,0,propagating only,2,whole,5.593
+reference order,16,local,0,propagating only,3,whole,5.453
+reference order,16,local,0,propagating only,8,whole,5.400
+reference order,16,prop,2,with evanescent,1,whole,2.464
+reference order,16,prop,2,with evanescent,2,whole,2.547
+reference order,16,prop,2,with evanescent,3,whole,2.610
+reference order,16,prop,2,with evanescent,4,whole,2.625
+reference order,16,prop,2,with evanescent,5,whole,2.646
+reference order,16,prop,2,with evanescent,6,whole,2.650
+reference order,16,prop,2,with evanescent,7,whole,2.658
+reference order,16,prop,2,with evanescent,8,whole,2.660
+reference order,16,prop,2,with evanescent,10,whole,2.665
+reference order,16,prop,2,with evanescent,12,whole,2.668
+reference order,16,prop,2,with evanescent,16,whole,2.670
+reference order,16,prop,2,propagating only,1,whole,1.584
+reference order,16,prop,2,propagating only,2,whole,1.677
+reference order,16,prop,2,propagating only,3,whole,1.756
+reference order,16,prop,2,propagating only,8,whole,1.824
+reference order,16,3k,8,with evanescent,1,whole,1.319
+reference order,16,3k,8,with evanescent,2,whole,0.898
+reference order,16,3k,8,with evanescent,3,whole,0.806
+reference order,16,3k,8,with evanescent,4,whole,0.813
+reference order,16,3k,8,with evanescent,5,whole,0.813
+reference order,16,3k,8,with evanescent,6,whole,0.816
+reference order,16,3k,8,with evanescent,7,whole,0.818
+reference order,16,3k,8,with evanescent,8,whole,0.819
+reference order,16,3k,8,with evanescent,10,whole,0.821
+reference order,16,3k,8,with evanescent,12,whole,0.822
+reference order,16,3k,8,with evanescent,16,whole,0.823
+reference order,16,3k,8,propagating only,1,whole,2.810
+reference order,16,3k,8,propagating only,2,whole,2.601
+reference order,16,3k,8,propagating only,3,whole,2.567
+reference order,16,3k,8,propagating only,8,whole,2.567

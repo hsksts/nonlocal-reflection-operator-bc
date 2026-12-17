@@ -24,3 +24,8 @@ cache_angle/
 !data/
 !data/**
 
+
+# Scripts and stored results of the revision are tracked
+!revision/
+!revision/**
+revision/**/__pycache__/

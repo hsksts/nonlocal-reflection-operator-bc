@@ -1,0 +1,19 @@
+h_m,quantity,all,h<0.3lam,0.3-1lam,h>1lam
+0.01,flat rigid (grooves ignored) vs geometry-resolved FEM,47.54,95.80,62.27,46.19
+0.01,proposed propagating-only vs geometry-resolved FEM,16.16,55.94,28.32,14.66
+0.01,proposed support 3k vs geometry-resolved FEM,2.76,8.63,4.68,2.54
+0.01,cost: geometry-resolved nodes=271491 elements=540800 nnz=1896071 assemble=0.5s factor=11.8s,,,,
+0.01,cost: flat mesh nodes=271051 elements=540000 nnz=1893151 factor=10.0s; reflector nodes=401 dense block entries=160801,,,,
+0.01,cost: nonlocal low-rank solves: propagating M=279 48.5s; support 3k M=838 145.7s; refactor with dense block=12.1s; peak memory=1.63 GB,,,,
+0.02,flat rigid (grooves ignored) vs geometry-resolved FEM,47.45,97.57,65.06,45.98
+0.02,proposed propagating-only vs geometry-resolved FEM,14.20,57.38,27.89,12.47
+0.02,proposed support 3k vs geometry-resolved FEM,4.73,13.31,7.10,4.49
+0.02,cost: geometry-resolved nodes=68166 elements=135200 nnz=474896 assemble=0.1s factor=1.1s,,,,
+0.02,cost: flat mesh nodes=68026 elements=135000 nnz=474076 factor=1.1s; reflector nodes=201 dense block entries=40401,,,,
+0.02,cost: nonlocal low-rank solves: propagating M=279 9.8s; support 3k M=838 29.4s; refactor with dense block=1.1s; peak memory=0.56 GB,,,,
+0.005,flat rigid (grooves ignored) vs geometry-resolved FEM,48.96,96.44,63.33,47.58
+0.005,proposed propagating-only vs geometry-resolved FEM,15.84,57.27,29.07,14.09
+0.005,proposed support 3k vs geometry-resolved FEM,1.39,4.27,2.33,1.28
+0.005,cost: geometry-resolved nodes=1083781 elements=2163200 nnz=7577741 assemble=2.9s factor=468.2s,,,,
+0.005,cost: flat mesh nodes=1082101 elements=2160000 nnz=7566301 factor=379.8s; reflector nodes=801 dense block entries=641601,,,,
+0.005,cost: nonlocal low-rank solves: propagating M=279 304.4s; support 3k M=838 904.2s; refactor with dense block=nans; peak memory=0.00 GB,,,,

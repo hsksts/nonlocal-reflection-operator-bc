@@ -1,0 +1,13 @@
+source_height_m,order_by_rule,reference_difference_order8_vs_rule_percent,model,error_vs_reference_rule_percent,error_vs_reference_order8_percent
+1.5,8,0.0000,propagating only,2.487,2.487
+1.5,8,0.0000,support 3k,0.839,0.839
+0.75,8,0.0000,propagating only,2.707,2.707
+0.75,8,0.0000,support 3k,0.978,0.978
+0.4,8,0.0000,propagating only,3.663,3.663
+0.4,8,0.0000,support 3k,1.039,1.039
+0.2,8,0.0000,propagating only,5.953,5.953
+0.2,8,0.0000,support 3k,1.230,1.230
+0.1,8,0.0000,propagating only,7.113,7.113
+0.1,8,0.0000,support 3k,1.181,1.181
+0.05,12,0.0437,propagating only,10.271,10.282
+0.05,12,0.0437,support 3k,1.350,1.345

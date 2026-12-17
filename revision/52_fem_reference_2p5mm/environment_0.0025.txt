@@ -1,0 +1,6 @@
+date: 2026-12-08 23:47
+platform: Windows-10-10.0.26300-SP0
+processor: Intel64 Family 6 Model 85 Stepping 4, GenuineIntel
+logical CPUs: 12
+python: 3.9.13
+numpy: 1.26.4

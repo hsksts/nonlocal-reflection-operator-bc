@@ -1,0 +1,10 @@
+item,model,relative_L2_error_percent,note
+case2_L4_bem,rigid_case1,2.58,Case 1 against the image source
+case2_L4_bem,local,6.81,Nb=120; dk=2k/200
+case2_L4_bem,propagating,6.81,Nb=120; dk=2k/200
+case2_L4_bem,support_1.2k,6.60,Nb=120; dk=2k/200
+case2_L4_bem,support_1.5k,6.75,Nb=120; dk=2k/200
+case2_L4_bem,support_2k,6.68,Nb=120; dk=2k/200
+case2_L4_bem,support_3k,6.73,Nb=120; dk=2k/200
+case3_flat_rigid_slab_bem,h=10mm_vs_2.5mm,0.17,mesh-only difference; same finite slab
+case3_flat_rigid_slab_bem,h=5mm_vs_2.5mm,0.05,mesh-only difference; same finite slab

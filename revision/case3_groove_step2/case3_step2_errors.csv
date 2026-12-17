@@ -1,0 +1,29 @@
+model,band,rel_L2_error_percent
+B_proposed(h=0.01;M=200) vs A,all,10.33
+B_proposed(h=0.01;M=200) vs A,h<0.3lam,49.96
+B_proposed(h=0.01;M=200) vs A,0.3-1lam,23.33
+B_proposed(h=0.01;M=200) vs A,h>1lam,8.07
+B_proposed(h=0.01;M=200) vs A,h>1lam,|x|<1m,7.14
+D_flat_rigid vs A,all,49.53
+D_flat_rigid vs A,h<0.3lam,96.26
+D_flat_rigid vs A,0.3-1lam,63.85
+D_flat_rigid vs A,h>1lam,48.11
+D_flat_rigid vs A,h>1lam,|x|<1m,47.74
+B_proposed(h=0.0100;M=200) vs A,all,10.33
+B_proposed(h=0.0100;M=100) vs A,all,12.94
+B_proposed(h=0.0100;M=50) vs A,all,22.01
+B_proposed(h=0.0100;M=35) vs A,all,29.61
+B_proposed(h=0.0333;M=200) vs A,all,10.08
+A(h=0.01) vs A(h=0.0025),all,1.58
+A(h=0.005) vs A(h=0.0025),all,0.45
+
+model,hmax_m,elements,solve_time_s
+A_geometry,0.0100,900,3.34
+A_geometry,0.0050,1800,13.69
+A_geometry,0.0025,3600,51.32
+D_flat_rigid,0.0100,820,2.57
+B_proposed_M200,0.0100,820,2.65
+B_proposed_M100,0.0100,820,2.62
+B_proposed_M50,0.0100,820,2.63
+B_proposed_M35,0.0100,820,2.70
+B_proposed_M200,0.0333,246,0.24

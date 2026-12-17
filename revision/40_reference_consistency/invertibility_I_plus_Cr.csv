@@ -1,0 +1,11 @@
+case,kmax_over_k,M,sigma_min(I+Cr),sigma_max(I+Cr),condition_number
+"Case 2 (slit), L=16 m setting",1.0,799,8.9367e-01,2.3688,2.651e+00
+"Case 2 (slit), L=16 m setting",1.2,958,8.6068e-01,2.1128,2.455e+00
+"Case 2 (slit), L=16 m setting",1.5,1198,8.4030e-01,2.2822,2.716e+00
+"Case 2 (slit), L=16 m setting",2.0,1598,7.3800e-01,2.2822,3.092e+00
+"Case 2 (slit), L=16 m setting",3.0,2397,5.9767e-01,2.6565,4.445e+00
+"Case 3 (rigid grooves), dk=2k/400",0.999,399,4.9283e-01,4.3322,8.791e+00
+"Case 3 (rigid grooves), dk=2k/400",1.2,479,4.9283e-01,8.6139,1.748e+01
+"Case 3 (rigid grooves), dk=2k/400",1.5,599,4.9660e-01,9.3374,1.880e+01
+"Case 3 (rigid grooves), dk=2k/400",2.0,800,4.9660e-01,9.3374,1.880e+01
+"Case 3 (rigid grooves), dk=2k/400",3.0,1199,4.3460e-01,10.7529,2.474e+01

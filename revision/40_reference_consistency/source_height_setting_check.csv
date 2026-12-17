@@ -1,0 +1,31 @@
+Nb,source_height_m,model,error_percent
+480,1.5,propagating (main operator),2.62
+480,1.5,support 3k,0.84
+480,0.75,propagating (main operator),2.83
+480,0.75,support 3k,0.98
+480,0.4,propagating (main operator),3.60
+480,0.4,support 3k,1.04
+480,0.2,propagating (main operator),5.80
+480,0.2,support 3k,1.23
+480,0.1,propagating (main operator),6.96
+480,0.1,support 3k,1.18
+480,0.05,propagating (main operator),10.15
+480,0.05,support 3k,1.35
+960,1.5,propagating (main operator),2.58
+960,1.5,support 3k,0.59
+960,0.75,propagating (main operator),2.79
+960,0.75,support 3k,0.69
+960,0.4,propagating (main operator),3.57
+960,0.4,support 3k,0.74
+960,0.2,propagating (main operator),5.86
+960,0.2,support 3k,0.87
+960,0.1,propagating (main operator),7.10
+960,0.1,support 3k,0.83
+960,0.05,propagating (main operator),10.38
+960,0.05,support 3k,0.94
+480,1.5,Case 1 rigid,0.37
+480,0.75,Case 1 rigid,0.68
+480,0.4,Case 1 rigid,0.92
+480,0.2,Case 1 rigid,1.21
+480,0.1,Case 1 rigid,1.15
+480,0.05,Case 1 rigid,1.51

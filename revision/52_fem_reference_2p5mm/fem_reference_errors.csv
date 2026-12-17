@@ -1,0 +1,2 @@
+h_ref_m,nodes,lu_nnz,assemble_s,factor_s,solve_s,peak_memory_GB,err_geometry5_percent,err_ext3k5_percent,err_prop5_percent,err_rigid5_percent,err_ext3k5_vs_geometry5_percent
+0.0025,4330761,439647861,13.5,1633.9,2.1,17.77,4.143,3.571,15.916,50.934,1.393

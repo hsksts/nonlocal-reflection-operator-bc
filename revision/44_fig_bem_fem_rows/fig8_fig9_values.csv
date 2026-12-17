@@ -1,0 +1,14 @@
+figure,panel,solver,model,relative_L2_error_percent
+Fig8,a,BEM,local,4.71
+Fig8,b,BEM,propagating only,2.56
+Fig8,c,BEM,support 3k,0.82
+Fig8,d,FEM,local,4.95
+Fig8,e,FEM,propagating only,3.52
+Fig8,f,FEM,support 3k,2.77
+Fig9,a,BEM,local (closed-tube admittance on the groove openings),30.79
+Fig9,b,BEM,propagating only,9.68
+Fig9,c,BEM,support 3k,0.23
+Fig9,d,FEM,local (closed-tube admittance on the groove openings),29.39
+Fig9,e,FEM,propagating only,15.84
+Fig9,f,FEM,support 3k,1.39
+Fig8,-,FEM,"rigid surface on the same mesh (Case 1, 4 mm)",2.99

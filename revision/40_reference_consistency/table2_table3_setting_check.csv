@@ -1,0 +1,15 @@
+operator_grid,order,kmax_over_k,Nb,error_percent
+table2_grid,6,1,480,2.56
+table2_grid,8,1,480,2.56
+table3_grid,8,1,480,2.43
+table3_grid,8,1.2,480,0.88
+table3_grid,8,1.5,480,0.73
+table3_grid,8,2,480,0.80
+table3_grid,8,3,480,0.82
+table2_grid,6,1,960,2.52
+table2_grid,8,1,960,2.52
+table3_grid,8,1,960,2.39
+table3_grid,8,1.2,960,0.78
+table3_grid,8,1.5,960,0.58
+table3_grid,8,2,960,0.60
+table3_grid,8,3,960,0.58

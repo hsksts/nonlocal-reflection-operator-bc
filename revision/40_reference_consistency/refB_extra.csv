@@ -1,0 +1,46 @@
+item,condition,vs_reference_A_percent,vs_reference_B_percent
+FEM element size (structured grid) Case 2 propagating only,h=10 mm,17.21,17.20
+FEM element size, field 'case2_3k',h=10 mm,17.14,16.82
+FEM element size (structured grid) Case 2 propagating only,h=6.25 mm,9.46,9.35
+FEM element size, field 'case2_3k',h=6.25 mm,9.42,8.72
+FEM element size (structured grid) Case 2 propagating only,h=5 mm,8.19,8.04
+FEM element size, field 'case2_3k',h=5 mm,8.16,7.33
+BEM element count, L=4 m, M=200,Nb=120,6.90,6.84
+BEM element count, L=4 m, M=200,Nb=240,6.89,6.83
+BEM element count, L=4 m, M=200,Nb=480,6.89,6.82
+BEM element count, L=4 m, M=200,Nb=960,6.89,6.82
+M threshold,1500 Hz L=4 m M/(2L/lambda)=0.5 M=17,33.34,33.42
+M threshold,1500 Hz L=4 m M/(2L/lambda)=1.0 M=35,16.62,16.62
+M threshold,1500 Hz L=4 m M/(2L/lambda)=1.5 M=52,7.91,7.89
+M threshold,1500 Hz L=4 m M/(2L/lambda)=2.0 M=70,10.53,10.55
+M threshold,1500 Hz L=4 m M/(2L/lambda)=3.0 M=105,8.53,8.53
+M threshold,1500 Hz L=4 m M/(2L/lambda)=4.0 M=140,7.74,7.72
+M threshold,1500 Hz L=4 m M/(2L/lambda)=6.0 M=210,7.16,7.12
+M threshold,1500 Hz L=2 m M/(2L/lambda)=0.5 M=9,32.92,32.90
+M threshold,1500 Hz L=2 m M/(2L/lambda)=1.0 M=17,18.44,18.47
+M threshold,1500 Hz L=2 m M/(2L/lambda)=1.5 M=26,16.83,16.81
+M threshold,1500 Hz L=2 m M/(2L/lambda)=2.0 M=35,17.04,17.01
+M threshold,1500 Hz L=2 m M/(2L/lambda)=3.0 M=52,15.90,15.83
+M threshold,1500 Hz L=2 m M/(2L/lambda)=4.0 M=70,16.38,16.28
+M threshold,1500 Hz L=2 m M/(2L/lambda)=6.0 M=105,16.11,16.01
+M threshold,1500 Hz L=8 m M/(2L/lambda)=0.5 M=35,31.46,31.43
+M threshold,1500 Hz L=8 m M/(2L/lambda)=1.0 M=70,10.59,10.39
+M threshold,1500 Hz L=8 m M/(2L/lambda)=1.5 M=105,6.55,6.35
+M threshold,1500 Hz L=8 m M/(2L/lambda)=2.0 M=140,4.98,4.71
+M threshold,1500 Hz L=8 m M/(2L/lambda)=3.0 M=210,3.64,3.26
+M threshold,1500 Hz L=8 m M/(2L/lambda)=4.0 M=279,2.94,2.50
+M threshold,1500 Hz L=8 m M/(2L/lambda)=6.0 M=419,3.00,2.56
+M threshold,750 Hz L=4 m M/(2L/lambda)=0.5 M=9,37.66,37.54
+M threshold,750 Hz L=4 m M/(2L/lambda)=1.0 M=17,12.55,11.89
+M threshold,750 Hz L=4 m M/(2L/lambda)=1.5 M=26,4.00,2.11
+M threshold,750 Hz L=4 m M/(2L/lambda)=2.0 M=35,3.93,2.11
+M threshold,750 Hz L=4 m M/(2L/lambda)=3.0 M=52,3.89,2.11
+M threshold,750 Hz L=4 m M/(2L/lambda)=4.0 M=70,3.88,2.11
+M threshold,750 Hz L=4 m M/(2L/lambda)=6.0 M=105,3.87,2.11
+M threshold,3000 Hz L=4 m M/(2L/lambda)=0.5 M=35,35.19,35.21
+M threshold,3000 Hz L=4 m M/(2L/lambda)=1.0 M=70,9.91,9.89
+M threshold,3000 Hz L=4 m M/(2L/lambda)=1.5 M=105,6.99,6.83
+M threshold,3000 Hz L=4 m M/(2L/lambda)=2.0 M=140,6.07,5.86
+M threshold,3000 Hz L=4 m M/(2L/lambda)=3.0 M=210,5.40,5.14
+M threshold,3000 Hz L=4 m M/(2L/lambda)=4.0 M=279,5.90,5.64
+M threshold,3000 Hz L=4 m M/(2L/lambda)=6.0 M=419,5.32,5.03
