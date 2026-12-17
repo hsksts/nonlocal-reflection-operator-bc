@@ -10,8 +10,8 @@ authors:
     given-names: Naohisa
   - family-names: Omoto
     given-names: Akira
-version: "1.0"
-date-released: "2026-09-19"
+version: "1.1"
+date-released: "2026-12-17"
 license: MIT
 repository-code: "https://github.com/hsksts/nonlocal-reflection-operator-bc"
 preferred-citation:

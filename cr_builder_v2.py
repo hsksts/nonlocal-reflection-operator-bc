@@ -40,8 +40,12 @@ CASES_TO_BUILD = [1, 2]
 # ── Slit boundary parameters (Case 2) ─────────────────────────────────────────
 T_SLIT  = 0.20   # Slit period [m]  (T/lambda approx 0.87 at 1500 Hz)
 A_SLIT  = 0.50   # Opening ratio: slit width / period = 0.10 m / 0.20 m
-M_ORDER = 2      # Mode-matching truncation order M (diffraction orders -M to +M)
-N_ORDER = 2      # Reflected order truncation N (typically N = M)
+M_ORDER = 8      # Mode-matching truncation order M (diffraction orders -M to +M)
+N_ORDER = 8      # Reflected order truncation N (typically N = M)
+# |n| <= 8 is used in all computations of the paper (it includes every propagating
+# order up to 3000 Hz and the evanescent orders needed for the extended support).
+# The submitted version (tag v1.0-jasa-submission) used 2; at 1500 Hz the errors
+# change by less than 0.1 percentage point.
 
 
 # =============================================================================

@@ -23,4 +23,4 @@ echo "=== 4) regenerate figures ==="
 python3 make_fig_composite_5x2_rev5.py     # Figs. 4/5: results/g5_case{1,2}_grid.eps (expected case2 eps: 2.30 / 5.26 / 6.08 / 7.10 %)
 python3 make_fig_aux_v2.py                 # Fig. 3(a-c), Fig. 6 (convergence_sweep), Fig. 7 (singular_values_F)
 echo "=== 5) figures are in results/: g5_case1_grid.eps (Fig. 4), g5_case2_grid.eps (Fig. 5), convergence_sweep.eps (Fig. 6) ==="
-echo "[done] values quoted in the text: Case 1 6.0% / Case 2 6.1% (proposed FEM), 7.1% (local FEM), FEM sweep at M=200 ~ 6.1%"
+echo "[done] values quoted in the text: Case 1 6.0% / Case 2 8.8% (proposed FEM), 8.4% (local FEM), FEM sweep at M=200 ~ 8.8%"
