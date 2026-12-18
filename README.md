@@ -18,6 +18,81 @@ The top-level scripts reproduce the main benchmark (Cases 1 and 2, Figs. 3–7);
 computations added in the revision (reflector length, element size, extended spectral
 support, periodic grooves, computational cost) are in [`revision/`](revision/README.md).
 
+## What this code does, in brief
+
+A reflecting surface with fine structure (here: periodic slits or grooves) is replaced by a
+flat boundary that carries an operator. The operator is built from the surface's
+wavenumber-domain reflection operator **C**r, which states how each incident plane-wave
+component is redistributed into reflected components. The solvers (2D BEM and FEM) then run
+on a mesh that does not resolve the structure, and the result is compared with reference
+solutions and with a conventional locally reacting ("local") admittance.
+
+![Sound field above a periodic-slit surface: reference, proposed operator and locally reacting model, BEM and FEM](revision/figures/figs4_5_8_9_final/Fig5.png)
+
+*Fig. 5 of the paper (Case 2, periodic slits, 1500 Hz). Top: pressure magnitude; bottom:
+difference from the reference, with the relative L² error ε.*
+
+| Term | Meaning |
+|---|---|
+| **C**r | Reflection operator in the wavenumber domain (matrix over incident and reflected plane-wave components) |
+| **B**Γ | Nonlocal admittance matrix on the boundary nodes, obtained from **C**r and used by the solvers |
+| Case 1 / 2 / 3 | Flat rigid surface / periodic slits / periodic rectangular grooves |
+| *M* | Number of spectral bins used to sample **C**r |
+| "local" | Locally reacting admittance, the conventional model used as a baseline |
+
+## Quick start
+
+```bash
+git clone https://github.com/hsksts/nonlocal-reflection-operator-bc
+cd nonlocal-reflection-operator-bc
+pip install -r requirements.txt
+```
+
+Check the errors quoted in the paper from the published fields (a few seconds):
+
+```python
+import numpy as np
+for case in (1, 2):
+    ref = np.load(f"data/ref_case{case}.npy")
+    for name in (f"bem_case{case}_M200", f"bem_loc_case{case}", f"fem_case{case}_M200", f"fem_loc_case{case}"):
+        p = np.load(f"data/fields/{name}_pobs.npy")
+        print(name, f"{100 * np.linalg.norm(p - ref) / np.linalg.norm(ref):.2f} %")
+# Case 1: 2.58 / 2.58 / 5.99 / 5.98 %     Case 2: 6.77 / 6.82 / 8.81 / 8.36 %
+```
+
+Draw the figures from the stored fields (a few seconds each; output in `results/` and in the script folders):
+
+```bash
+python make_fig_composite_5x2_rev5.py                                          # Figs. 4 and 5
+python revision/figures/figs4_5_8_9_final/make_figs_boundary_as_modeled.py     # Figs. 4, 5, 8, 9 as in the paper
+python revision/figures/fig3d_case3/make_fig3_case3.py                         # Fig. 3(d)
+```
+
+Recompute the main BEM benchmark (about 4 min in total on a 2-core machine):
+
+```bash
+python cr_builder_v2.py                  # reflection operators
+python reference_solver_v2.py            # reference fields
+python bem_solver_v2_single_fixed.py     # proposed method: 2.6 % (Case 1), 6.8 % (Case 2)
+```
+
+`git checkout v1.1-jasa-revision` gives the state cited in the paper; code and data are the same
+as on `main`, which only adds explanations to this file.
+
+### Running times and requirements
+
+Measured on a 2-core machine unless noted; Python ≥ 3.9 with the packages of `requirements.txt`.
+
+| What | Time | Needs |
+|---|---|---|
+| Check of the published data; figures from stored fields | seconds | — |
+| `cr_builder_v2.py`, `reference_solver_v2.py` | under 1 min | — |
+| `bem_solver_v2_single_fixed.py`, `bem_solver_local_v3.py` | about 3 min each | — |
+| `bem_solver_v2_sweep_fixed.py` (Fig. 6, BEM) | about 20 min | — |
+| FEM part (`run_fem_official.sh`) | about 3 h on a laptop | Gmsh; the mesh (~150 MB) is generated locally |
+| BEM scripts in `revision/` | 5–20 min each | — |
+| FEM at 16 m and the 2.5-mm FEM reference in `revision/` | not re-run for the release | up to 27 GB and about 18 GB of memory; their fields are stored |
+
 ## Method overview
 
 ```
@@ -117,10 +192,11 @@ percentages quoted in the paper.
     Case 2 columns of the sweep tables were regenerated. At 1500 Hz the errors change
     by less than 0.1 percentage point.
   - *Added computations.* See [`revision/`](revision/README.md).
-  - *After the tag `v1.1-jasa-revision` (2026-12-18).* `make_fig_composite_5x2_rev5.py`
-    falls back to the published fields in `data/`; the expected values printed by it
-    and quoted in `run_fem_official.sh` were updated to those of the revised paper.
-    No data or result changed.
+  - *Reorganization (2026-12-18, included in the tag).* `revision/` is arranged by the sections,
+    figures and tables of the manuscript; inputs read by three of its scripts were added;
+    `make_fig_composite_5x2_rev5.py` falls back to the published fields in `data/`; the expected
+    values printed by the figure scripts were updated. No result of the paper changed.
+  - *After the tag.* Explanations added to this file (overview, quick start, running times).
   - The notes in `docs/` describe checks made for the submitted version and quote
     errors against the windowed reference.
 - **2026-09** — evanescent branch of the mode-matching model corrected
