@@ -7,7 +7,9 @@ mode-matching reference and the four numerical solutions (BEM/FEM x
 proposed nonlocal BC / local admittance BC), bottom row |p - p_ref| with the
 relative L2 error eps of Eq. (36) printed in each panel title.
 
-Inputs (from cfg.OUTPUT_DIR, .npy complex fields on the OBS_X x OBS_Y grid):
+Inputs (.npy complex fields on the OBS_X x OBS_Y grid; looked up in
+cfg.OUTPUT_DIR and the working directory, then in the published data/ and
+data/fields/):
   ref_{case}.npy (or bem/fem_{case}_M200_pref.npy)   reference field
   bem_{case}_M200_pobs.npy, fem_{case}_M200_pobs.npy proposed BC
   bem_loc_{case}_pobs.npy,  fem_loc_{case}_pobs.npy  local BC
@@ -54,8 +56,8 @@ REGISTER_PHASE = False    # diagnosis only: True aligns the global phase to the
 # Reference values for cross-checking; the raw eps printed in the figure
 # should match these.
 EXPECTED = {
-    "case1": {"bem_prop": 2.58, "bem_loc": 2.58, "fem_prop": 5.98, "fem_loc": 5.98},
-    "case2": {"bem_prop": 2.30, "bem_loc": 5.26, "fem_prop": 6.08, "fem_loc": 7.10},   # values after the decaying ky branch fix (2026-09)
+    "case1": {"bem_prop": 2.58, "bem_loc": 2.58, "fem_prop": 5.99, "fem_loc": 5.98},
+    "case2": {"bem_prop": 6.77, "bem_loc": 6.82, "fem_prop": 8.81, "fem_loc": 8.36},   # revised manuscript: infinite-surface reference, truncation |n| <= 8
 }
 
 P_VMAX     = 0.08
@@ -103,11 +105,21 @@ DIFF_TTLS = {"bem_prop": "(f) BEM, proposed",
 # File lookup (several naming candidates are tried in order; if none exists,
 # all candidates are listed and the script stops)
 # =============================================================================
+_HERE = os.path.dirname(os.path.abspath(__file__))
+_PUBLISHED_DIRS = [os.path.join(_HERE, "data", "fields"), os.path.join(_HERE, "data")]
+
+
 def _cands(rel_names):
+    # Order: freshly computed files (results/, working directory) first, then
+    # the published files under data/, so that the figures can be drawn from a
+    # fresh clone without running the solvers.
     out = []
     for name in rel_names:
         out.append(os.path.join(RESULTS_DIR, name))
         out.append(name)
+    for name in rel_names:
+        for d in _PUBLISHED_DIRS:
+            out.append(os.path.join(d, name))
     return out
 
 
@@ -133,6 +145,8 @@ def _find_field(kind, case):
     cands = _cands(_field_names(kind, case))
     for p in cands:
         if os.path.exists(p):
+            if os.path.abspath(p).startswith(os.path.join(_HERE, "data") + os.sep):
+                print(f"  [info] {case} {kind}: using the published file {os.path.relpath(p, _HERE)}")
             return p
     raise FileNotFoundError(
         f"[{case}] field '{kind}' not found. Candidates tried:\n  "

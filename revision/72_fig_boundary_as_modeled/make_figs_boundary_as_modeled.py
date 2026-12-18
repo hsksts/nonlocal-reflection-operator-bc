@@ -85,7 +85,7 @@ def make_fig4_fig5():
                          "__file__": os.path.join(REPO, "make_fig_composite_5x2_rev5.py")})
     exec(compile(src, "make_fig_composite_5x2_rev5.py (boundary as modeled)", "exec"), mod.__dict__)
     mod.SAVE_FMT = ("eps", "pdf", "png")
-    mod.EXPECTED["case2"] = {"bem_prop": 6.80, "bem_loc": 6.82, "fem_prop": 8.81, "fem_loc": 8.36}
+    mod.EXPECTED["case2"] = {"bem_prop": 6.77, "bem_loc": 6.82, "fem_prop": 8.81, "fem_loc": 8.36}
     mod.main()
     for case, name in [("case1", "Fig4"), ("case2", "Fig5")]:
         for fmt in ("eps", "pdf", "png"):

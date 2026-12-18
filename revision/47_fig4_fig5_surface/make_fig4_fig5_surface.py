@@ -58,7 +58,7 @@ mod.__dict__.update({"draw_surface": draw_surface, "Y_LOW": Y_LOW, "__name__": "
 exec(compile(src, "make_fig_composite_5x2_rev5.py (surface strips)", "exec"), mod.__dict__)
 mod.SAVE_FMT = ("eps", "pdf", "png")
 # 期待値（無限の参照解に対する誤差。原稿の図 4・図 5 のキャプションの値）
-mod.EXPECTED["case2"] = {"bem_prop": 6.80, "bem_loc": 6.82, "fem_prop": 8.81, "fem_loc": 8.36}
+mod.EXPECTED["case2"] = {"bem_prop": 6.77, "bem_loc": 6.82, "fem_prop": 8.81, "fem_loc": 8.36}
 mod.main()
 for case, name in [("case1", "Fig4"), ("case2", "Fig5")]:
     for fmt in ("eps", "pdf", "png"):

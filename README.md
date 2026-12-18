@@ -71,7 +71,9 @@ only the boundary operator — no remeshing of the reflector.
 7. **Convergence and rank** — the `*_sweep_fixed.py` scripts and
    `plot_singular_values_v2.py`.
 8. **Figures** — `make_fig_composite_5x2_rev5.py`, `make_fig_aux_v2.py`,
-   `plot_sweep_fixed.py`.
+   `plot_sweep_fixed.py`. `make_fig_composite_5x2_rev5.py` uses the fields in
+   `results/` when they exist and the published fields in `data/` otherwise, so
+   it also runs on a fresh clone.
 9. **Robustness checks** — `python freq_check.py 500 2 2`,
    `python freq_check.py 3000 4 4` (BEM), and the same arguments with
    `freq_check_fem.py` (FEM). Results and discussion:
@@ -115,6 +117,10 @@ percentages quoted in the paper.
     Case 2 columns of the sweep tables were regenerated. At 1500 Hz the errors change
     by less than 0.1 percentage point.
   - *Added computations.* See [`revision/`](revision/README.md).
+  - *After the tag `v1.1-jasa-revision` (2026-12-18).* `make_fig_composite_5x2_rev5.py`
+    falls back to the published fields in `data/`; the expected values printed by it
+    and quoted in `run_fem_official.sh` were updated to those of the revised paper.
+    No data or result changed.
   - The notes in `docs/` describe checks made for the submitted version and quote
     errors against the windowed reference.
 - **2026-09** — evanescent branch of the mode-matching model corrected
