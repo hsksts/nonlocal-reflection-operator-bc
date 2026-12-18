@@ -1,6 +1,6 @@
 item,condition,vs_reference_A_percent,vs_reference_B_percent
-published field,bem_case2_M200,6.86,6.80
-published field,fem_case2_M200,8.93,8.81
+published field,bem_case2_M200,6.87,6.77
+published field,fem_case2_M200,8.96,8.81
 published field,bem_loc_case2,7.68,6.82
 published field,fem_loc_case2,9.01,8.36
 FEM M sweep (recomputed fields),M=5,40.58,40.61

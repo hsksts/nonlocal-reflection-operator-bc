@@ -71,7 +71,19 @@ outputs, and whether the result was re-run for this release. Folders below are r
   boundary carrying the operator). The fields and the errors are those of the earlier drawing scripts
   (`figures/figs4_5_fields`, `figures/figs8_9_fields`), which the script reuses. The earlier drawings themselves and
   the order-6 version of the Fig. 8 BEM fields were removed in the reorganization of this folder (2026-12-18).
+- **Earlier reference for Case 2.** `sec4E_table2_reflector_length/bem_reflector_length/ref_case2_infinite.npy` is the
+  reference used before the reference of the manuscript (`ref_case2_infinite_B.npy`, identical to the top-level
+  `data/ref_case2.npy`) was adopted. `run_refB_all.py` and `run_L_and_mesh_sweeps.py` read it to report the errors
+  against both references; the manuscript quotes the values against the latter. `run_L_and_mesh_sweeps.py` also reads
+  `bem_element_count/ref_case2_submitted_v1.0.npy`, the windowed reference of the submitted version (`data/ref_case2.npy`
+  at the tag `v1.0-jasa-submission`). `run_refB_all.py` reads the FEM fields of an earlier bin-count sweep
+  (`bem_reflector_length/fem_M_sweep_fields_earlier`); its rows "published field" use the current `data/fields`
+  (truncation |n| <= 8). The FEM fields
+  `sec4D_frequency_and_bin_count/fem_fields_h*.npz` are the stored inputs of `run_refB_extra.py`.
 - **Timings** were measured on a workstation (Intel Xeon W-2133, 32 GB); see the `environment*.txt` files.
+  `sec4H_table5_cost/fem_ordering_cost/run_ordering_cost.py` is included for reference only: it imports modules
+  that are not part of this repository and does not run from this repository alone. Its measured timings are stored
+  (`ordering_cost.csv`, `ordering_median_3runs.csv`).
 
 ## Running the scripts
 

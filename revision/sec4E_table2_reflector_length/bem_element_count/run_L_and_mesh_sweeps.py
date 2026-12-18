@@ -20,8 +20,8 @@ ox, oy = np.linspace(-2, 2, 81), np.linspace(-1.45, 1.95, 175)
 XX, YY = np.meshgrid(ox, oy); pts = np.c_[XX.ravel(), YY.ravel()]
 pb0 = ps.Problem()
 r1 = ps.ref_rigid(pb0, pts)
-r2 = np.load(os.path.join(HERE, "ref_case2_exact_infinite.npy")).ravel()
-r2p = np.load(f"{D}/ref_case2.npy").ravel()
+r2 = np.load(os.path.join(HERE, "..", "bem_reflector_length", "ref_case2_infinite.npy")).ravel()
+r2p = np.load(os.path.join(HERE, "ref_case2_submitted_v1.0.npy")).ravel()   # data/ref_case2.npy of the tag v1.0-jasa-submission (windowed reference)
 hgt = (pts[:, 1] - ps.Y_BC) / pb0.lam
 zones = {"all": hgt > 0, "center": (np.abs(pts[:, 0]) < 1) & (pts[:, 1] < 0) & (hgt >= 1)}
 

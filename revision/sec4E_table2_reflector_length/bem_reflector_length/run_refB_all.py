@@ -32,14 +32,14 @@ b0 = ref_cont(pb, ox, oy88, True, True)
 for name, kw in [("s_max 2.0", dict(s_max=2.0)), ("orders 12", dict(nord=12)), ("ntheta 9000", dict(ntheta=9000))]:
     print("convergence of reference B:", name, "change %.4f%%" % ps.rel(ref_cont(pb, ox, oy88, True, True, **kw), b0), flush=True)
 # (2) 保存済みの音場
-A175 = np.load(os.path.join(ROOT, "28_infinite_reference_only", "ref_case2_infinite.npy")).ravel()
+A175 = np.load(os.path.join(HERE, "ref_case2_infinite.npy")).ravel()
 B175 = ref_cont(pb, ox, oy175, True, True); np.save("ref_case2_infinite_B.npy", B175.reshape(175, 81))
 print("A vs B on 175 grid: %.2f%%" % ps.rel(A175, B175), flush=True)
 for n in ["bem_case2_M200", "fem_case2_M200", "bem_loc_case2", "fem_loc_case2"]:
-    f = np.load(os.path.join(ROOT, "..", "nonlocal-reflection-operator-bc", "data", "fields", f"{n}_pobs.npy")).ravel()
+    f = np.load(os.path.join(ROOT, "..", "data", "fields", f"{n}_pobs.npy")).ravel()
     add("published field", n, ps.rel(f, A175), ps.rel(f, B175))
 for M in [5, 20, 35, 50, 100, 150, 200]:
-    f = np.load(os.path.join(ROOT, "38_fig6_infinite", f"fem_case2_M{M:03d}_pobs_recomputed.npy")).ravel()
+    f = np.load(os.path.join(HERE, "fem_M_sweep_fields_earlier", f"fem_case2_M{M:03d}_pobs_recomputed.npy")).ravel()
     add("FEM M sweep (recomputed fields)", f"M={M}", ps.rel(f, A175), ps.rel(f, B175))
 # (3) 境界要素法の M 掃引
 ps.N_ORD = 2

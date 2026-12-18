@@ -26,7 +26,7 @@ rA = ps.ref_slit(pb, ox, oy).ravel(); rB = ref_cont(pb, ox, oy, True, True)
 # (b)
 mask = np.hypot(pts[:, 0], pts[:, 1]) > 0.05
 for h in (0.01, 0.00625, 0.005):
-    d = np.load(os.path.join(ROOT, "19_fem_consistent", f"fem_fields_h{h:g}.npz"))
+    d = np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), f"fem_fields_h{h:g}.npz"))
     add("FEM element size (structured grid) Case 2 propagating only", f"h={h*1000:g} mm", ps.rel(d["case2_prop"], rA, mask), ps.rel(d["case2_prop"], rB, mask))
     for kname in d.files:
         if kname not in ("case1", "case2_prop") and d[kname].size == rA.size:
