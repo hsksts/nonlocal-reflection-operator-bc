@@ -47,7 +47,7 @@ only the boundary operator — no remeshing of the reflector.
 | `plot_singular_values_v2.py` | Singular values of the boundary-wave transform **F**Γ | Fig. 7 |
 | `make_fig_composite_5x2_rev5.py`, `make_fig_aux_v2.py`, `plot_utils.py` | Publication figure generation | Figs. 3–7 |
 | `create_mesh_fine.py` | FEM mesh generation (requires [Gmsh](https://gmsh.info)) | Sec. IV B |
-| `freq_check.py`, `freq_check_fem.py` | Frequency checks at 500 / 3000 Hz made for the submitted version (windowed reference, see change log). The frequency results of the revised paper are in `revision/12_frequency_and_M_rule` and `revision/40_reference_consistency` | Sec. IV D |
+| `freq_check.py`, `freq_check_fem.py` | Frequency checks at 500 / 3000 Hz made for the submitted version (windowed reference, see change log). The frequency results of the revised paper are in `revision/sec4D_frequency_and_bin_count` | Sec. IV D |
 | `run_fem_official.sh` | One-shot FEM reproduction (single case → local baseline → *M* sweep → figures) | Figs. 4–6 |
 | `evanescent_check.py`, `triangle_check_fem.py` | Branch-selectable mode matching and the mode-matching / local / proposed consistency check (made for the submitted version) | `docs/branch_fix/` |
 | `revision/` | Scripts and stored results for the computations added in the revision, and the final drawings of Figs. 3(d), 4, 5, 8 and 9 | Tables II–V, Figs. 3(d), 4–5, 8–9, Secs. IV D–IV H |
